@@ -1,0 +1,75 @@
+# FloodStride
+
+**FloodStride: Parallel Urban Evacuation Simulator** is a Parallel and Distributed Computing course project. It models a fictional district with severe flooding on the west side, a closed section of the main road, six pedestrian shortcuts, and ten small exit gates spread around safer edges.
+
+The same seeded simulation can run as a serial reference, with OpenMP CPU threads, with CUDA on an NVIDIA GPU, or with MPI processes. It records evacuation progress, exit queues, shortcut use, flood-exposure scores, and backend timing and communication details.
+
+## Project status
+
+The working prototype runs all four modes on Windows and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. The Windows project has been exercised on an RTX 3070 Ti with OpenMP and MPI enabled. Ubuntu instructions are included, and still need to be verified on the dual-boot installation. Next phases are a richer comparison dashboard, final scaling studies, and the course report/demo. See [the semester proposal](docs/PROJECT_PROPOSAL.md), [the implementation plan](docs/PROJECT_PLAN.md), and [the Ubuntu guide](docs/UBUNTU_SETUP.md).
+
+![Flooded road network with closures, shortcuts, gates, and moving pedestrians](docs/assets/floodstride_heavy_flood.gif)
+
+The chart below is a five-repeat sample from this laptop. It shows simulation time separately from setup time: OpenMP improves the simulation-only median in this run, while CUDA transfer overhead and local MPI communication make their complete runs slower. Results depend on hardware and workload.
+
+![Five-run sample comparing median runtime and speedup](docs/assets/benchmark_comparison.png)
+
+## Windows setup
+
+Use Python 3.13 and open Command Prompt or the VS Code terminal in this repository:
+
+```bat
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-windows.txt
+```
+
+The Windows MPI package installs into this environment. CUDA runs require a compatible NVIDIA driver and GPU; this project was exercised on an RTX 3070 Ti Laptop GPU.
+
+## Run each mode
+
+```bat
+:: Serial correctness reference
+.\.venv\Scripts\python.exe run_project.py --mode serial --scenario scenarios\heavy_flood.json
+
+:: OpenMP CPU threads
+.\.venv\Scripts\python.exe run_project.py --mode openmp --threads 4 --scenario scenarios\heavy_flood.json
+
+:: CUDA GPU
+.\.venv\Scripts\python.exe run_project.py --mode cuda --scenario scenarios\heavy_flood.json
+
+:: Four MPI processes on this laptop
+.\.venv\Library\bin\mpiexec.exe -n 4 .\.venv\Scripts\python.exe run_project.py --mode mpi --scenario scenarios\heavy_flood.json
+```
+
+Append `--animate` to a run to save and display the animated map. The animation shows water, closed roads, shortcuts, gates, moving pedestrians, and exit queues. It shows the simulated people and streets, not physical CPU cores. OpenMP parallel loops work on pedestrian records, CUDA launches GPU threads for those records, and MPI assigns each process a slice; the timing chart and run summaries show the actual worker counts and measured costs. Local MPI ranks are processes sharing this laptop, not separate computers.
+
+## Repeatable comparison
+
+The benchmark command uses the same seed, scenario, and population for every mode. It verifies per-step histories against serial and writes raw runs plus median summaries under `results/`:
+
+```bat
+.\.venv\Scripts\python.exe scripts\benchmark.py --scenario scenarios\heavy_flood_crowded.json --repeats 5 --threads 4 --ranks 2
+.\.venv\Scripts\python.exe scripts\plot_benchmark.py
+```
+
+It reports simulation time separately from setup/JIT time and includes CUDA transfers and MPI communication. Small laptop workloads may run slower on a GPU or multiple MPI ranks because launch, transfer, and communication overhead can exceed the saved computation; report measured results honestly.
+
+The project folder includes separate Windows and Ubuntu requirement files. The Windows guide above covers initial setup; Ubuntu commands are in `docs/UBUNTU_SETUP.md`.
+
+## Scenarios
+
+- `scenarios/normal.json` — ordinary streets without floodwater.
+- `scenarios/main_road_flood.json` — west-side water slows travel and closes the main-road segment.
+- `scenarios/heavy_flood.json` — a wider flood zone and additional closures.
+- `scenarios/heavy_flood_crowded.json` — heavy flooding with a larger crowd.
+
+Each scenario describes a 12-by-8 intersection network, ten small distributed exits, and six shortcut links. Scenario files let you change the population, flood footprint, closures, and capacities.
+
+## Outputs and model limits
+
+Each run writes a per-step CSV and summary JSON. CUDA summaries include kernel and transfer measurements; MPI summaries include process count, owned-agent slice sizes, collective count, and logical payload. `results/` and `.venv/` are ignored by Git.
+
+This is a course-scale route-and-queue model, not a full social-force model or a real city's live map. Flood-exposure values are simplified comparison scores, so the simulator is not for real evacuation advice.
+
+The program is an ordinary user-space Python application. It does not inspect other applications, read or change their data, or modify Windows. CPU/GPU work is limited to the simulation arrays created by this project.

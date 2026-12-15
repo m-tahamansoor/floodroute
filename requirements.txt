@@ -1,0 +1,5 @@
+numpy<2.5
+matplotlib
+mpi4py
+numba
+numba-cuda[cu13]

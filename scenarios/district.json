@@ -1,0 +1,28 @@
+{
+  "name": "Flooded City District - starter scenario",
+  "grid": {
+    "width": 40,
+    "height": 24
+  },
+  "step_seconds": 1.0,
+  "exits": [
+    [39, 12],
+    [20, 23]
+  ],
+  "flooded_rectangles": [
+    {
+      "name": "flooded west underpass",
+      "x_min": 12,
+      "y_min": 7,
+      "x_max": 14,
+      "y_max": 17
+    },
+    {
+      "name": "flooded central road",
+      "x_min": 25,
+      "y_min": 2,
+      "x_max": 28,
+      "y_max": 8
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.vscode/
+/results/
+# The original starter prototype is superseded by src/floodstride/.
+src/evacuation/

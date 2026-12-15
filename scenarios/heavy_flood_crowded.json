@@ -1,0 +1,201 @@
+{
+  "name": "Heavy flood and crowding",
+  "grid": {
+    "columns": 12,
+    "rows": 8,
+    "spacing_m": 100
+  },
+  "step_seconds": 20,
+  "walk_speed_mps": 1.25,
+  "population": 8000,
+  "seed": 7,
+  "main_road_row": 4,
+  "road_capacity": {
+    "street_per_step": 12,
+    "arterial_per_step": 24,
+    "shortcut_per_step": 5
+  },
+  "flood_zones": [
+    {
+      "name": "west-side floodwater",
+      "x_min": -50,
+      "x_max": 450,
+      "y_min": -50,
+      "y_max": 750,
+      "slowdown": 4.5,
+      "exposure": 1.0
+    }
+  ],
+  "closed_edges": [
+    "h_0_4",
+    "h_1_4",
+    "h_2_4",
+    "h_3_4"
+  ],
+  "shortcuts": [
+    {
+      "name": "shortcut_west_upper",
+      "start": [
+        0,
+        5
+      ],
+      "end": [
+        4,
+        7
+      ],
+      "capacity_per_step": 5,
+      "flood_resilient": true
+    },
+    {
+      "name": "shortcut_west_middle",
+      "start": [
+        0,
+        3
+      ],
+      "end": [
+        4,
+        0
+      ],
+      "capacity_per_step": 5,
+      "flood_resilient": true
+    },
+    {
+      "name": "shortcut_west_lower",
+      "start": [
+        0,
+        1
+      ],
+      "end": [
+        3,
+        0
+      ],
+      "capacity_per_step": 5,
+      "flood_resilient": true
+    },
+    {
+      "name": "shortcut_central_north",
+      "start": [
+        2,
+        6
+      ],
+      "end": [
+        6,
+        7
+      ],
+      "capacity_per_step": 5,
+      "flood_resilient": true
+    },
+    {
+      "name": "shortcut_central_south",
+      "start": [
+        3,
+        1
+      ],
+      "end": [
+        6,
+        0
+      ],
+      "capacity_per_step": 5,
+      "flood_resilient": true
+    },
+    {
+      "name": "shortcut_east",
+      "start": [
+        7,
+        5
+      ],
+      "end": [
+        10,
+        7
+      ],
+      "capacity_per_step": 5,
+      "flood_resilient": true
+    }
+  ],
+  "exits": [
+    {
+      "name": "north_gate_1",
+      "node": [
+        4,
+        7
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "north_gate_2",
+      "node": [
+        6,
+        7
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "north_gate_3",
+      "node": [
+        8,
+        7
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "north_gate_4",
+      "node": [
+        10,
+        7
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "east_gate_1",
+      "node": [
+        11,
+        5
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "east_gate_2",
+      "node": [
+        11,
+        3
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "east_gate_3",
+      "node": [
+        11,
+        1
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "south_gate_1",
+      "node": [
+        9,
+        0
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "south_gate_2",
+      "node": [
+        6,
+        0
+      ],
+      "service_capacity": 2
+    },
+    {
+      "name": "south_gate_3",
+      "node": [
+        3,
+        0
+      ],
+      "service_capacity": 2
+    }
+  ],
+  "start_distribution": {
+    "west_columns": 4,
+    "west_fraction": 0.65
+  }
+}

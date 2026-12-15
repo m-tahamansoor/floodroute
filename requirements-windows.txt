@@ -1,0 +1,2 @@
+-r requirements.txt
+impi-rt; sys_platform == "win32"
