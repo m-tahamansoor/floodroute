@@ -16,16 +16,13 @@ def _proposal_kernel(
     nodes,
     assigned_exit,
     next_edge,
-    next_node,
     gate_nodes,
     proposed_edge,
-    proposed_node,
     wants_gate,
 ):
     agent = cuda.grid(1)
     if agent < active.size:
         proposed_edge[agent] = -1
-        proposed_node[agent] = -1
         wants_gate[agent] = False
         if active[agent] and not queued[agent] and current_edge[agent] < 0:
             gate = assigned_exit[agent]
@@ -36,7 +33,6 @@ def _proposal_kernel(
                 edge = next_edge[gate, node]
                 if edge >= 0:
                     proposed_edge[agent] = edge
-                    proposed_node[agent] = next_node[gate, node]
 
 
 @cuda.jit
@@ -70,7 +66,7 @@ def _advance_kernel(
 
 
 class CudaBackend:
-    """Manage device arrays and report actual transfer/kernel work."""
+    """Own static routes and reusable staging buffers for one simulation."""
 
     def __init__(
         self,
@@ -79,13 +75,17 @@ class CudaBackend:
         gate_nodes: np.ndarray,
         travel_steps: np.ndarray,
         edge_exposure: np.ndarray,
+        population: int,
     ) -> None:
         if not cuda.is_available():
             raise RuntimeError(
                 "CUDA was requested, but no compatible NVIDIA GPU/driver was found."
             )
+        if population < 1:
+            raise ValueError("CUDA buffer population must be at least one.")
+
         self.device_name = str(cuda.get_current_device().name)
-        self.stats = {
+        self.stats: dict[str, int | float | str] = {
             "device": self.device_name,
             "kernel_seconds": 0.0,
             "host_to_device_seconds": 0.0,
@@ -93,7 +93,12 @@ class CudaBackend:
             "host_to_device_bytes": 0,
             "device_to_host_bytes": 0,
             "kernel_launches": 0,
+            "persistent_device_buffer_allocations": 0,
+            "persistent_device_buffer_bytes": 0,
+            "persistent_host_output_allocations": 0,
+            "persistent_host_output_bytes": 0,
         }
+
         started = perf_counter()
         self.d_next_edge = cuda.to_device(next_edge)
         self.d_next_node = cuda.to_device(next_node)
@@ -106,30 +111,99 @@ class CudaBackend:
             array.nbytes
             for array in (next_edge, next_node, gate_nodes, travel_steps, edge_exposure)
         )
+        self._initial_h2d_seconds = float(self.stats["host_to_device_seconds"])
+        self._initial_h2d_bytes = int(self.stats["host_to_device_bytes"])
+
+        self._host_gate_nodes = gate_nodes
         self.threads_per_block = 256
-        self._initial_h2d_seconds = self.stats["host_to_device_seconds"]
-        self._initial_h2d_bytes = self.stats["host_to_device_bytes"]
+        self._buffer_population = 0
+        self._allocate_buffers(population)
+
+    def _allocate_buffers(self, population: int) -> None:
+        """Allocate reusable device staging and host output arrays once per size."""
+        if population == self._buffer_population:
+            return
+        self._buffer_population = population
+
+        self.d_active = cuda.device_array(population, dtype=np.bool_)
+        self.d_queued = cuda.device_array(population, dtype=np.bool_)
+        self.d_current_edge = cuda.device_array(population, dtype=np.int32)
+        self.d_nodes = cuda.device_array(population, dtype=np.int32)
+        self.d_assigned_exit = cuda.device_array(population, dtype=np.int32)
+        self.d_target_node = cuda.device_array(population, dtype=np.int32)
+        self.d_progress_steps = cuda.device_array(population, dtype=np.int32)
+        self.d_exposure = cuda.device_array(population, dtype=np.float64)
+        self.d_proposed_edge = cuda.device_array(population, dtype=np.int32)
+        self.d_wants_gate = cuda.device_array(population, dtype=np.bool_)
+        self.d_arrivals = cuda.device_array(population, dtype=np.bool_)
+
+        self.h_proposed_edge = np.empty(population, dtype=np.int32)
+        self.h_wants_gate = np.empty(population, dtype=np.bool_)
+        self.h_arrivals = np.empty(population, dtype=np.bool_)
+
+        device_buffers = (
+            self.d_active,
+            self.d_queued,
+            self.d_current_edge,
+            self.d_nodes,
+            self.d_assigned_exit,
+            self.d_target_node,
+            self.d_progress_steps,
+            self.d_exposure,
+            self.d_proposed_edge,
+            self.d_wants_gate,
+            self.d_arrivals,
+        )
+        host_buffers = (self.h_proposed_edge, self.h_wants_gate, self.h_arrivals)
+        self.stats["persistent_device_buffer_allocations"] += len(device_buffers)
+        self.stats["persistent_device_buffer_bytes"] += sum(
+            int(array.nbytes) for array in device_buffers
+        )
+        self.stats["persistent_host_output_allocations"] += len(host_buffers)
+        self.stats["persistent_host_output_bytes"] += sum(
+            int(array.nbytes) for array in host_buffers
+        )
 
     def warmup(self) -> None:
-        """Compile both kernels once before collecting run timings."""
-        active = np.ones(1, dtype=np.bool_)
-        queued = np.zeros(1, dtype=np.bool_)
-        current = np.full(1, -1, dtype=np.int32)
-        nodes = self.d_gate_nodes.copy_to_host()[:1].astype(np.int32, copy=True)
-        assignment = np.zeros(1, dtype=np.int32)
-        target = np.full(1, -1, dtype=np.int32)
-        progress = np.zeros(1, dtype=np.int32)
-        exposure = np.zeros(1, dtype=np.float64)
-        self.compute_proposals(
-            active, queued, current, nodes, assignment,
-            self.d_next_edge.copy_to_host(), self.d_next_node.copy_to_host(),
-            self.d_gate_nodes.copy_to_host(),
+        """Compile both kernels before measured execution and reset run counters."""
+        active = cuda.to_device(np.ones(1, dtype=np.bool_))
+        queued = cuda.to_device(np.zeros(1, dtype=np.bool_))
+        current = cuda.to_device(np.full(1, -1, dtype=np.int32))
+        nodes = cuda.to_device(
+            np.asarray([int(self._host_gate_nodes[0])], dtype=np.int32)
         )
-        self.advance_pedestrians(
-            active, nodes, assignment, current, target, progress, exposure,
-            self.d_travel_steps.copy_to_host(), self.d_edge_exposure.copy_to_host(),
-            self.d_gate_nodes.copy_to_host(),
+        assignment = cuda.to_device(np.zeros(1, dtype=np.int32))
+        target = cuda.to_device(np.full(1, -1, dtype=np.int32))
+        progress = cuda.to_device(np.zeros(1, dtype=np.int32))
+        exposure = cuda.to_device(np.zeros(1, dtype=np.float64))
+        proposed_edge = cuda.device_array(1, dtype=np.int32)
+        wants_gate = cuda.device_array(1, dtype=np.bool_)
+        arrivals = cuda.device_array(1, dtype=np.bool_)
+        _proposal_kernel[1, self.threads_per_block](
+            active,
+            queued,
+            current,
+            nodes,
+            assignment,
+            self.d_next_edge,
+            self.d_gate_nodes,
+            proposed_edge,
+            wants_gate,
         )
+        _advance_kernel[1, self.threads_per_block](
+            active,
+            nodes,
+            assignment,
+            current,
+            target,
+            progress,
+            exposure,
+            self.d_travel_steps,
+            self.d_edge_exposure,
+            self.d_gate_nodes,
+            arrivals,
+        )
+        cuda.synchronize()
         self.stats["kernel_seconds"] = 0.0
         self.stats["host_to_device_seconds"] = self._initial_h2d_seconds
         self.stats["device_to_host_seconds"] = 0.0
@@ -137,20 +211,39 @@ class CudaBackend:
         self.stats["device_to_host_bytes"] = 0
         self.stats["kernel_launches"] = 0
 
-    def _copy_inputs(self, arrays: tuple[np.ndarray, ...]):
+    def _copy_inputs(
+        self,
+        host_arrays: tuple[np.ndarray, ...],
+        device_arrays: tuple[Any, ...],
+    ) -> None:
+        """Copy current CPU-owned state into persistent device staging arrays."""
+        if len(host_arrays) != len(device_arrays):
+            raise ValueError("Host and device input buffer counts must match.")
         started = perf_counter()
-        device_arrays = tuple(cuda.to_device(array) for array in arrays)
+        for host_array, device_array in zip(host_arrays, device_arrays):
+            device_array.copy_to_device(host_array)
         cuda.synchronize()
         self.stats["host_to_device_seconds"] += perf_counter() - started
-        self.stats["host_to_device_bytes"] += sum(array.nbytes for array in arrays)
-        return device_arrays
+        self.stats["host_to_device_bytes"] += sum(
+            int(array.nbytes) for array in host_arrays
+        )
 
-    def _copy_outputs(self, device_arrays: tuple):
+    def _copy_outputs(
+        self,
+        device_arrays: tuple[Any, ...],
+        host_arrays: tuple[np.ndarray, ...],
+    ) -> None:
+        """Copy outputs into existing host state/output buffers without allocation."""
+        if len(host_arrays) != len(device_arrays):
+            raise ValueError("Host and device output buffer counts must match.")
         started = perf_counter()
-        outputs = tuple(array.copy_to_host() for array in device_arrays)
+        for device_array, host_array in zip(device_arrays, host_arrays):
+            device_array.copy_to_host(host_array)
+        cuda.synchronize()
         self.stats["device_to_host_seconds"] += perf_counter() - started
-        self.stats["device_to_host_bytes"] += sum(array.nbytes for array in outputs)
-        return outputs
+        self.stats["device_to_host_bytes"] += sum(
+            int(array.nbytes) for array in host_arrays
+        )
 
     def compute_proposals(
         self,
@@ -159,36 +252,45 @@ class CudaBackend:
         current_edge: np.ndarray,
         nodes: np.ndarray,
         assigned_exit: np.ndarray,
-        next_edge: np.ndarray,
-        next_node: np.ndarray,
-        gate_nodes: np.ndarray,
-    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Run one GPU thread per pedestrian to select its next road request."""
-        d_active, d_queued, d_current, d_nodes, d_assignment = self._copy_inputs(
-            (active, queued, current_edge, nodes, assigned_exit)
+        _next_edge: np.ndarray,
+        _next_node: np.ndarray,
+        _gate_nodes: np.ndarray,
+    ) -> tuple[np.ndarray, None, np.ndarray]:
+        """Run one GPU thread per person; omit the unused target-node output."""
+        self._allocate_buffers(active.size)
+        self._copy_inputs(
+            (active, queued, current_edge, nodes, assigned_exit),
+            (
+                self.d_active,
+                self.d_queued,
+                self.d_current_edge,
+                self.d_nodes,
+                self.d_assigned_exit,
+            ),
         )
-        proposed_edge = cuda.device_array(active.size, dtype=np.int32)
-        proposed_node = cuda.device_array(active.size, dtype=np.int32)
-        wants_gate = cuda.device_array(active.size, dtype=np.bool_)
         blocks = (active.size + self.threads_per_block - 1) // self.threads_per_block
         started = perf_counter()
         _proposal_kernel[blocks, self.threads_per_block](
-            d_active,
-            d_queued,
-            d_current,
-            d_nodes,
-            d_assignment,
+            self.d_active,
+            self.d_queued,
+            self.d_current_edge,
+            self.d_nodes,
+            self.d_assigned_exit,
             self.d_next_edge,
-            self.d_next_node,
             self.d_gate_nodes,
-            proposed_edge,
-            proposed_node,
-            wants_gate,
+            self.d_proposed_edge,
+            self.d_wants_gate,
         )
         cuda.synchronize()
         self.stats["kernel_seconds"] += perf_counter() - started
         self.stats["kernel_launches"] += 1
-        return self._copy_outputs((proposed_edge, proposed_node, wants_gate))
+        self._copy_outputs(
+            (self.d_proposed_edge, self.d_wants_gate),
+            (self.h_proposed_edge, self.h_wants_gate),
+        )
+        # The shared caller ignores the middle value. Keep the three-value
+        # backend shape used by OpenMP while avoiding the old unused GPU output.
+        return self.h_proposed_edge, None, self.h_wants_gate
 
     def advance_pedestrians(
         self,
@@ -199,20 +301,13 @@ class CudaBackend:
         target_node: np.ndarray,
         progress_steps: np.ndarray,
         exposure: np.ndarray,
-        travel_steps: np.ndarray,
-        edge_exposure: np.ndarray,
-        gate_nodes: np.ndarray,
+        _travel_steps: np.ndarray,
+        _edge_exposure: np.ndarray,
+        _gate_nodes: np.ndarray,
     ) -> np.ndarray:
-        """Advance road travelers and return a mask for newly reached exits."""
-        (
-            d_active,
-            d_nodes,
-            d_assignment,
-            d_current,
-            d_target,
-            d_progress,
-            d_exposure,
-        ) = self._copy_inputs(
+        """Advance road travelers and copy state into the existing host arrays."""
+        self._allocate_buffers(active.size)
+        self._copy_inputs(
             (
                 active,
                 nodes,
@@ -221,40 +316,44 @@ class CudaBackend:
                 target_node,
                 progress_steps,
                 exposure,
-            )
+            ),
+            (
+                self.d_active,
+                self.d_nodes,
+                self.d_assigned_exit,
+                self.d_current_edge,
+                self.d_target_node,
+                self.d_progress_steps,
+                self.d_exposure,
+            ),
         )
-        arrivals = cuda.device_array(active.size, dtype=np.bool_)
         blocks = (active.size + self.threads_per_block - 1) // self.threads_per_block
         started = perf_counter()
         _advance_kernel[blocks, self.threads_per_block](
-            d_active,
-            d_nodes,
-            d_assignment,
-            d_current,
-            d_target,
-            d_progress,
-            d_exposure,
+            self.d_active,
+            self.d_nodes,
+            self.d_assigned_exit,
+            self.d_current_edge,
+            self.d_target_node,
+            self.d_progress_steps,
+            self.d_exposure,
             self.d_travel_steps,
             self.d_edge_exposure,
             self.d_gate_nodes,
-            arrivals,
+            self.d_arrivals,
         )
         cuda.synchronize()
         self.stats["kernel_seconds"] += perf_counter() - started
         self.stats["kernel_launches"] += 1
-        (
-            new_nodes,
-            new_current,
-            new_target,
-            new_progress,
-            new_exposure,
-            new_arrivals,
-        ) = self._copy_outputs(
-            (d_nodes, d_current, d_target, d_progress, d_exposure, arrivals)
+        self._copy_outputs(
+            (
+                self.d_nodes,
+                self.d_current_edge,
+                self.d_target_node,
+                self.d_progress_steps,
+                self.d_exposure,
+                self.d_arrivals,
+            ),
+            (nodes, current_edge, target_node, progress_steps, exposure, self.h_arrivals),
         )
-        nodes[:] = new_nodes
-        current_edge[:] = new_current
-        target_node[:] = new_target
-        progress_steps[:] = new_progress
-        exposure[:] = new_exposure
-        return new_arrivals
+        return self.h_arrivals

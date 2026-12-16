@@ -81,6 +81,7 @@ class EvacuationSimulation:
                 self.gate_nodes,
                 self.edge_travel_steps,
                 self.edge_exposure,
+                self.population,
             )
             self._parallel_backend.warmup()
         elif self.mode == "mpi":

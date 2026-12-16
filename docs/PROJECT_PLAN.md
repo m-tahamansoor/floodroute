@@ -65,7 +65,9 @@ Start by profiling the OpenMP path around proposal generation and deterministic 
 
 Profile kernel time, host-to-device/device-to-host bytes and time, launch count, and host-side work. Reduce repeated allocation and copying where the current control flow permits. Measure small and crowded cases because launch and transfer costs behave differently by size.
 
-**Exit gate:** CUDA output matches serial at every selected size, and the report separates kernel, transfer, setup, and complete-run time. Report a slowdown accurately if it remains.
+**Status:** complete. CUDA now reuses 11 device and 3 host output buffers per simulation and no longer copies the unused target-node proposal. Five-run measurements and allocation/transfer evidence are recorded in the [Phase 4 report](PHASE4_CUDA_REPORT.md); CUDA simulation time at 8,000 people now roughly matches serial, while end-to-end time remains slower due to setup and transfers.
+
+**Exit gate:** CUDA output matches serial at every selected size, and the report separates kernel, transfer, setup, and complete-run time. Report a slowdown accurately if it remains. Met.
 
 ### Phase 5 — Improve local MPI scaling
 
