@@ -57,7 +57,9 @@ Measure initialization, route proposals, capacity arbitration, movement, exit qu
 
 Start by profiling the OpenMP path around proposal generation and deterministic capacity-arbitration grouping, since the serial profile attributes about 70% of the 8,000-person run to proposal collection. Parallelize only independent per-pedestrian work. Keep road-capacity arbitration deterministic. Compare 1, 2, and 4 threads, include setup/JIT time, and check exact step-history agreement.
 
-**Exit gate:** report simulation and end-to-end medians, speedup, and efficiency; retain changes that improve a useful workload or clearly demonstrate parallel scaling.
+**Status:** complete. Stable array grouping replaced the Python per-pedestrian proposal-list construction while preserving seeded priority within each road. All nine crowded-scenario population/thread histories matched serial, as did additional scenario checks. Five-repeat measurements showed a large-workload simulation improvement, while the measured thread-count scaling remained modest and small runs stayed setup-bound. See the [Phase 3 plan](PHASE3_OPENMP_PLAN.md) and [Phase 3 report](PHASE3_OPENMP_REPORT.md) for the method, measurements, and limitations.
+
+**Exit gate:** report simulation and end-to-end medians, serial/OpenMP speedups, and thread scaling efficiency; retain changes that improve a useful workload or clearly demonstrate parallel scaling. Met.
 
 ### Phase 4 — Improve CUDA on the single GPU
 
@@ -99,6 +101,7 @@ Prepare the report and presentation with model assumptions, serial/parallel arch
 
 - Use speedup = serial median / parallel median with the same workload and timing boundary.
 - For CPU threads or MPI ranks, report efficiency = speedup / workers as context.
+- When the threaded implementation differs substantially from the serial algorithm (for example, Python versus Numba), report thread scaling relative to the one-thread version separately from serial/OpenMP speedup.
 - Show simulation time and setup-inclusive end-to-end time separately.
 - Include CUDA transfer and MPI communication costs.
 - Do not promise that every backend is faster on one laptop. Explain where parallelism helps and where overhead dominates.

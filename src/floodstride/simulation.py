@@ -196,9 +196,9 @@ class EvacuationSimulation:
 
     def _parallel_proposals(
         self, order: np.ndarray
-    ) -> tuple[dict[int, list[int]], list[tuple[int, int]]]:
-        """Calculate requests in OpenMP threads; resolve them in shared priority order."""
-        edge_ids, target_nodes, wants_gate = self._parallel_backend.compute_proposals(
+    ) -> tuple[dict[int, np.ndarray], list[tuple[int, int]]]:
+        """Calculate requests in threads and group them stably by road."""
+        edge_ids, _, wants_gate = self._parallel_backend.compute_proposals(
             self.active,
             self.queued,
             self.current_edge,
@@ -208,14 +208,33 @@ class EvacuationSimulation:
             self.next_node,
             self.gate_nodes,
         )
-        proposals: dict[int, list[int]] = {}
-        gate_arrivals: list[tuple[int, int]] = []
-        for raw_agent in order:
-            agent = int(raw_agent)
-            if wants_gate[agent]:
-                gate_arrivals.append((int(self.assigned_exit[agent]), agent))
-            elif edge_ids[agent] >= 0:
-                proposals.setdefault(int(edge_ids[agent]), []).append(agent)
+
+        # `order` is the seeded priority sequence for this step. Stable sorting
+        # groups requests by road without changing the priority within a road,
+        # which is the order capacity arbitration uses for its winners.
+        ordered_edges = edge_ids[order]
+        has_road_request = ordered_edges >= 0
+        ordered_agents = order[has_road_request]
+        ordered_edges = ordered_edges[has_road_request]
+        proposals: dict[int, np.ndarray] = {}
+        if ordered_agents.size:
+            stable_group_order = np.argsort(ordered_edges, kind="stable")
+            grouped_agents = ordered_agents[stable_group_order]
+            grouped_edges = ordered_edges[stable_group_order]
+            group_starts = np.flatnonzero(
+                np.concatenate(
+                    (np.asarray([True]), grouped_edges[1:] != grouped_edges[:-1])
+                )
+            )
+            group_ends = np.concatenate((group_starts[1:], [grouped_agents.size]))
+            for start, end in zip(group_starts, group_ends):
+                first = int(start)
+                proposals[int(grouped_edges[first])] = grouped_agents[first : int(end)]
+
+        gate_agents = order[wants_gate[order]]
+        gate_arrivals = [
+            (int(self.assigned_exit[agent]), int(agent)) for agent in gate_agents
+        ]
         return proposals, gate_arrivals
 
     def _advance_serial(self) -> list[tuple[int, int]]:
