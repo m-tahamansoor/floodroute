@@ -1,6 +1,6 @@
 # Ubuntu setup and run guide
 
-The Windows version is the current development environment. Use this guide when the same repository is copied or cloned into Ubuntu. Ubuntu execution still needs to be checked on the target installation before the course demo.
+The Windows version was the initial development environment. The repository has now been cloned and checked on Ubuntu, including the serial, OpenMP, CUDA, and two-rank MPI modes. Five-repeat 8,000-person results are in [UBUNTU_BENCHMARK_RESULTS.md](UBUNTU_BENCHMARK_RESULTS.md).
 
 ## 1. Install system tools
 

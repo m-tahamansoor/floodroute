@@ -1,107 +1,99 @@
-# FloodStride project plan
+# FloodStride single-laptop development plan
 
-**Full title:** FloodStride: Parallel Urban Evacuation Simulator  
-**Course:** Parallel and Distributed Computing  
-**Platform:** Python on Windows first, with an Ubuntu run guide  
-**Purpose:** Compare how serial, OpenMP, CUDA, and MPI compute the same crowded flood evacuation model.
+**Project:** FloodStride: Parallel Urban Evacuation Simulator
 
-## 1. Problem and agreed map
+**Course:** Parallel and Distributed Computing
 
-The fictional district is a 12-by-8 intersection network with city blocks between streets. Its west side is heavily flooded. The main east-west road is cut through that zone. The map contains six narrow, flood-resilient pedestrian shortcuts and ten small exit gates spread along the safer north, east, and south edges. Each exit serves only a few people per time step, so people queue.
+**Target hardware:** one Windows/Ubuntu laptop, one NVIDIA RTX 3070 Ti Laptop GPU, local CPU threads and MPI processes
 
-Deep-flooded streets are closed. Other roads in the flood area take longer and add to a simple exposure score. The shortcuts bypass blocks and provide alternate ways toward the distributed exits. The model tracks use of every shortcut and service at every exit.
+**Main question:** How do serial, OpenMP, CUDA, and local MPI execution compare for the same reproducible flooded-district evacuation workload?
 
-The map and flood are synthetic and configurable. Exposure is a model score for comparing scenarios, not a real-world safety prediction.
+## Engineering decision and scope
 
-## 2. Scenario set
+Keep the current road-network, flood, capacity, and exit-queue model as the project baseline. It is already implemented in four execution modes, has an animated map, and produces per-step results. First improve measurement and reduce overhead in the existing algorithms. This keeps the work comparable and within the one-laptop limit.
 
-1. **Normal streets:** no flood zone or road closure.
-2. **Main road flooded:** the west-side zone slows travel and closes the west section of the main road.
-3. **Heavy flood:** the flood extends farther east and closes additional links.
-4. **Heavy flood and crowding:** same map as heavy flood with a larger population.
+The current simulation is a course-scale route-and-queue model. It does not claim to be a full social-force model, a live city model, or an operational evacuation tool. A bounded extension such as rerouting at intersections based on measured congestion can be added after the four modes remain correct and profiling shows it is feasible. A million-agent target is outside the project scope unless the laptop demonstrates that scale.
 
-Every scenario uses the same movement rules. We verify that all intersections used for starting pedestrians have a route to an exit.
+MPI runs use several processes on this one laptop. They are useful for studying partitioning and communication overhead; they do not represent a multi-computer cluster. CUDA runs use the laptop's single GPU. MPI and CUDA will be benchmarked separately. A hybrid MPI+CUDA run is optional and only proceeds if it adds clear course value without destabilizing the standalone modes.
 
-## 3. Simulation rules
+## Existing baseline
 
-- The road network is represented as intersection nodes connected by two-way street or shortcut links.
-- A route is selected using shortest travel cost, adjusted for flood exposure and exit queue load.
-- Each link has an entry capacity per time step and a travel duration. Flooded-side links take longer; closed links cannot be used.
-- Pedestrians compete for link capacity using a seeded priority order that is identical in all execution modes.
-- Each exit has its own FIFO queue and service limit per time step.
-- Repeated runs with the same scenario, population, and seed must produce matching step histories across modes.
-- Population size, seed, flood zone, link closures, and exit capacities come from scenario inputs or command-line options.
+- The same seeded map and movement rules run in serial, OpenMP, CUDA, and MPI modes.
+- Four scenarios cover normal streets, main-road flooding, heavy flooding, and crowding.
+- The map uses a heavily flooded west side, a closed arterial segment, six shortcuts, and ten small exit gates.
+- An 8,000-person heavy-flood case completed in 431 steps on Windows and Ubuntu; all parallel step histories matched serial.
+- Five-repeat results exist for both operating systems. On the measured workloads, OpenMP reduced simulation time. CUDA and MPI took longer end to end because transfers, launches, setup, and communication have real costs.
+- The repository already has a run benchmark, a result chart, and map animation. Remaining work focuses on deeper scaling measurements and targeted improvements.
 
-## 4. Parallel execution modes
+## Phases and exit gates
 
-- **Serial:** one process performs route requests and movement updates in order; this is the correctness reference.
-- **OpenMP:** Numba parallel loops calculate each pedestrian's route request and advance road travel across CPU threads.
-- **CUDA:** one GPU thread handles each pedestrian's request and road-travel update. Host/device transfer time is recorded separately from kernel time.
-- **MPI:** ranks own slices of the pedestrian array, calculate requests and travel updates for those pedestrians, then combine state with collectives. All ranks apply the same global road and exit capacity rules.
-- **Hybrid:** combine backends only after the standalone modes match and benchmarks justify the added complexity.
+### Phase 0 — Freeze and document the baseline
 
-MPI runs on this laptop use local processes, not separate computers. The current MPI backend synchronizes a compact shared-state model with collectives; it does not claim multi-node network performance.
+Record the current commit, hardware, Python versions, benchmark commands, and correctness results. Keep generated outputs out of Git and retain reproducible scripts and selected charts.
 
-## 5. Visualization plan
+**Exit gate:** a clean checkout can run the four-mode 400-person smoke benchmark on either OS, and the Ubuntu result note is pushed.
 
-The shared map animation shows the evacuation itself. A separate benchmark chart compares measured simulation and end-to-end time and speedup. Run summaries include the actual OpenMP thread count, CUDA device/kernel/transfer data, and MPI rank/slice/collective data. A future detailed workload view may use these recorded metrics; it must not imply that the animation depicts physical core scheduling.
+### Phase 1 — Define the one-laptop experiment matrix
 
-## 6. Fair performance comparison
+Use one scenario, seed, population, and stopping rule for each comparison. Start with 400, 2,000, and 8,000 pedestrians. Measure OpenMP at 1, 2, and 4 threads; CUDA on the one GPU; and MPI at 1, 2, and 4 local ranks. Try larger populations only when runtime and memory remain comfortable.
 
-Keep the scenario, population, seed, and stopping rule identical.
+Use at least five repetitions for final numbers. Warm up JIT paths, preserve each run's summary, and compare every step-history file to serial. The new sweep script automates this matrix and writes combined CSV/JSON summaries under the ignored results folder.
 
-- Compare step histories and final counts against serial.
-- Warm up JIT-compiled OpenMP/CUDA paths before timing.
-- Repeat each configuration at least five times and report median time.
-- Report setup/compile time separately from simulation time.
-- Include data transfers and MPI communication in end-to-end time, and also show their component timings.
-- Run one, two, and four local MPI ranks. Label them as processes on one laptop.
-- Calculate speedup as serial runtime divided by parallel runtime. Calculate efficiency as speedup divided by worker count where applicable.
-- Use larger populations for performance claims. The current 2,000-agent default is a demonstration size; 8,000 agents are available in the crowded scenario. Final benchmark sizes will be set from measured runtime.
+**Exit gate:** the sweep completes on this laptop and every recorded parallel configuration passes the serial-history comparison.
 
-## 7. Implementation phases
+### Phase 2 — Profile the serial reference
 
-### Phase 0 — Requirements and setup
-Completed: project name, Python environment, OpenMP, CUDA, MPI, and visualization setup checked.
+Measure initialization, route proposals, capacity arbitration, movement, exit queues, and result writing separately where practical. Identify which stages dominate as population grows. Keep the serial run as the definition of model behavior.
 
-### Phase 1 — Map and scenario model
-Implemented: define the road network, flood closures, six shortcuts, ten exits, and configurable scenario files.
+**Exit gate:** record a short profile for 400, 2,000, and 8,000 pedestrians and select one measured bottleneck to improve.
 
-**Exit gate:** invalid exits/closures are rejected, and every start area remains connected to an exit.
+### Phase 3 — Improve OpenMP on the CPU
 
-### Phase 2 — Serial reference
-Implemented: routes, link capacity, flood delays/exposure, exit queues, deterministic seeds, and result files.
+Parallelize the measured independent per-pedestrian work. Keep road-capacity arbitration deterministic. Compare 1, 2, and 4 threads, include setup/JIT time, and check exact step-history agreement.
 
-**Exit gate:** repeated serial runs with the same seed match exactly.
+**Exit gate:** report simulation and end-to-end medians, speedup, and efficiency; retain changes that improve a useful workload or clearly demonstrate parallel scaling.
 
-### Phase 3 — Shared map visualization
-Implemented: animate pedestrians, flood, road closures, shortcuts, exits, and queues on the changed road-network map.
+### Phase 4 — Improve CUDA on the single GPU
 
-**Exit gate:** the heavy-flood map clearly shows alternate route and gate queues.
+Profile kernel time, host-to-device/device-to-host bytes and time, launch count, and host-side work. Reduce repeated allocation and copying where the current control flow permits. Measure small and crowded cases because launch and transfer costs behave differently by size.
 
-### Phase 4 — OpenMP
-Implemented and checked against serial output, including a crowded scenario.
+**Exit gate:** CUDA output matches serial at every selected size, and the report separates kernel, transfer, setup, and complete-run time. Report a slowdown accurately if it remains.
 
-**Exit gate:** matching results and repeatable thread-count timing.
+### Phase 5 — Improve local MPI scaling
 
-### Phase 5 — CUDA
-Implemented and checked against serial output on the RTX 3070 Ti, with kernel and transfer costs recorded.
+Keep rank ownership explicit and measure 1, 2, and 4 local ranks. Profile the current collective traffic and Python-side rank work. Reduce communication only when the update remains deterministic and can still be checked against serial.
 
-**Exit gate:** matching results and reported kernel plus end-to-end timings.
+**Exit gate:** histories match serial for all selected rank counts, with rank loads, collective counts, logical payload, communication time, and end-to-end time reported. Label results as one-laptop MPI.
 
-### Phase 6 — MPI
-Implemented and checked against serial output with multiple local processes; communication costs are recorded.
+### Phase 6 — Optional bounded model improvement
 
-**Exit gate:** one, two, and four local ranks match serial output.
+After baseline and backend optimization, decide from the project schedule whether to add congestion-aware route reconsideration at intersections. Preserve road closures, exit service limits, and seeded tie-breaking. Port any model change to the serial reference first, then all backends before timing it.
 
-### Phase 7 — Benchmark and compare
-Benchmark utility and comparison chart implemented. A five-repeat 8,000-person heavy-flood run was completed on the development laptop; every backend history matched serial. Repeat other populations/scenarios and include the results in the final report.
+**Exit gate:** document the model rule and show that all backends reproduce it. Skip this phase if it threatens the benchmark, report, or demo deadlines.
 
-### Phase 8 — Final delivery
-Windows and Ubuntu setup documents and the semester proposal are prepared. Ubuntu reproduction, the comparison dashboard, demo materials, report, and presentation remain to be completed.
+### Phase 7 — Visualization and explanation
 
-**Final gate:** another student can clone the repository, install the documented packages, run each supported mode, and reproduce the summary results.
+Keep the animated map focused on the fictional district and pedestrian flow. Expand the benchmark chart to compare population sizes and worker counts using measured results. Show GPU transfer and MPI communication costs clearly; do not depict hardware activity that the program has not measured.
 
-## 8. Repository and upload notes
+**Exit gate:** the demo explains the flood map, one evacuation run, and the performance chart in a few minutes.
 
-The GitHub repository supplied for this project is named floodroute; FloodStride remains the product title used in source files and documentation. The local virtual environment and generated result files are excluded from uploads.
+### Phase 8 — Final benchmark and cross-platform check
+
+Repeat the chosen matrix on Windows and Ubuntu on the same laptop. Record OS/Python version, GPU, thread/rank counts, population, seed, repeats, and medians. Explain timing differences between operating systems and between run-only and end-to-end timing.
+
+**Exit gate:** documented commands recreate matching histories and a benchmark summary on both OS installs.
+
+### Phase 9 — Course report and release
+
+Prepare the report and presentation with model assumptions, serial/parallel architecture, correctness method, benchmark charts, bottleneck analysis, and limitations. Push final documentation and source changes to the GitHub repository.
+
+**Exit gate:** the repository is clean, the demo commands work, and every performance statement can be traced to saved benchmark summaries.
+
+## Reporting rules
+
+- Use speedup = serial median / parallel median with the same workload and timing boundary.
+- For CPU threads or MPI ranks, report efficiency = speedup / workers as context.
+- Show simulation time and setup-inclusive end-to-end time separately.
+- Include CUDA transfer and MPI communication costs.
+- Do not promise that every backend is faster on one laptop. Explain where parallelism helps and where overhead dominates.
+- Keep the model educational and synthetic; exposure scores are not safety advice.

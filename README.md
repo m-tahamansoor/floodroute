@@ -6,11 +6,11 @@ The same seeded simulation can run as a serial reference, with OpenMP CPU thread
 
 ## Project status
 
-The working prototype runs all four modes on Windows and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. The Windows project has been exercised on an RTX 3070 Ti with OpenMP and MPI enabled. Ubuntu instructions are included, and still need to be verified on the dual-boot installation. Next phases are a richer comparison dashboard, final scaling studies, and the course report/demo. See [the semester proposal](docs/PROJECT_PROPOSAL.md), [the implementation plan](docs/PROJECT_PLAN.md), and [the Ubuntu guide](docs/UBUNTU_SETUP.md).
+The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The Ubuntu 8,000-person benchmark results are recorded in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). The next development stage automates one-laptop scaling sweeps and uses profiles to guide optimization. See [the semester proposal](docs/PROJECT_PROPOSAL.md), [the single-laptop development plan](docs/PROJECT_PLAN.md), and [the Ubuntu guide](docs/UBUNTU_SETUP.md).
 
 ![Flooded road network with closures, shortcuts, gates, and moving pedestrians](docs/assets/floodstride_heavy_flood.gif)
 
-The chart below is a five-repeat sample from this laptop. It shows simulation time separately from setup time: OpenMP improves the simulation-only median in this run, while CUDA transfer overhead and local MPI communication make their complete runs slower. Results depend on hardware and workload.
+The chart below is a five-repeat Windows sample. It shows simulation time separately from setup time: OpenMP improves the simulation-only median in this run, while CUDA transfer overhead and local MPI communication make their complete runs slower. Ubuntu results are documented separately. Results depend on hardware and workload.
 
 ![Five-run sample comparing median runtime and speedup](docs/assets/benchmark_comparison.png)
 
@@ -52,6 +52,14 @@ The benchmark command uses the same seed, scenario, and population for every mod
 .\.venv\Scripts\python.exe scripts\benchmark.py --scenario scenarios\heavy_flood_crowded.json --repeats 5 --threads 4 --ranks 2
 .\.venv\Scripts\python.exe scripts\plot_benchmark.py
 ```
+
+To compare several population sizes and local worker counts, run the laptop scaling sweep. It repeats every listed configuration and can take longer:
+
+```bat
+.\.venv\Scripts\python.exe scripts\sweep_benchmarks.py --scenario scenarios\heavy_flood_crowded.json --populations 400 2000 8000 --threads 1 2 4 --ranks 1 2 4 --repeats 5
+```
+
+Combined medians are written to `results/scaling-sweep/scaling_medians.csv`; per-configuration reports stay under the same ignored results folder.
 
 It reports simulation time separately from setup/JIT time and includes CUDA transfers and MPI communication. Small laptop workloads may run slower on a GPU or multiple MPI ranks because launch, transfer, and communication overhead can exceed the saved computation; report measured results honestly.
 
