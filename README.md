@@ -6,7 +6,7 @@ The same seeded simulation can run as a serial reference, with OpenMP CPU thread
 
 ## Project status
 
-The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). A first laptop scaling sweep has been added, and broader sweeps and profile-guided optimization are next. See [the semester proposal](docs/PROJECT_PROPOSAL.md), [the single-laptop development plan](docs/PROJECT_PLAN.md), and [the Ubuntu guide](docs/UBUNTU_SETUP.md).
+The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). The scaling sweep is implemented, and serial profiling has identified proposal collection as the first measured optimization target. See the [Phase 2 profile report](docs/PHASE2_PROFILE.md), [semester proposal](docs/PROJECT_PROPOSAL.md), [single-laptop development plan](docs/PROJECT_PLAN.md), and [Ubuntu guide](docs/UBUNTU_SETUP.md).
 
 ![Flooded road network with closures, shortcuts, gates, and moving pedestrians](docs/assets/floodstride_heavy_flood.gif)
 
@@ -60,6 +60,14 @@ To compare several population sizes and local worker counts, run the laptop scal
 ```
 
 Combined medians are written to `results/scaling-sweep/scaling_medians.csv`; per-configuration reports stay under the same ignored results folder.
+
+To inspect serial Python hotspots at the same population sizes, collect diagnostic profiles. The script warms runtime imports and reports setup separately from simulation. These cProfile timings include profiler overhead and are used to find hotspots, not to claim speedups. See the [Phase 2 profile report](docs/PHASE2_PROFILE.md) for the measured result and next-step decision:
+
+```bat
+.\.venv\Scripts\python.exe scripts\profile_serial.py --scenario scenarios\heavy_flood_crowded.json --populations 400 2000 8000
+```
+
+Text, JSON, and `.prof` files are written under `results/serial-profiles/`.
 
 It reports simulation time separately from setup/JIT time and includes CUDA transfers and MPI communication. Small laptop workloads may run slower on a GPU or multiple MPI ranks because launch, transfer, and communication overhead can exceed the saved computation; report measured results honestly.
 

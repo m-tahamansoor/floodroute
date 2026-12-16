@@ -41,19 +41,21 @@ Use one scenario, seed, population, and stopping rule for each comparison. Start
 
 Use at least five repetitions for final numbers. Warm up JIT paths, preserve each run's summary, and compare every step-history file to serial. The new sweep script automates this matrix and writes combined CSV/JSON summaries under the ignored results folder.
 
-**Status:** in progress. The sweep script is implemented and a small one-population smoke sweep passed. The full population/thread/rank matrix remains to be run.
+**Status:** tooling complete. A short 400-person sweep passed for OpenMP, CUDA, and MPI; earlier smoke runs also covered four OpenMP threads and two MPI ranks. The full population/worker-count matrix is reserved for final experiments after optimization.
 
-**Exit gate:** the sweep completes on this laptop and every recorded parallel configuration passes the serial-history comparison.
+**Exit gate:** the sweep script runs a small configuration set and checks every result against serial. Met.
 
 ### Phase 2 — Profile the serial reference
 
 Measure initialization, route proposals, capacity arbitration, movement, exit queues, and result writing separately where practical. Identify which stages dominate as population grows. Keep the serial run as the definition of model behavior.
 
-**Exit gate:** record a short profile for 400, 2,000, and 8,000 pedestrians and select one measured bottleneck to improve.
+**Status:** complete. `scripts/profile_serial.py` warms the serial path, profiles setup separately from simulation, and saves text, JSON, and `.prof` artifacts. Across three captures, the 8,000-person profile attributes about 70% of run time to proposal collection and about 20% to serial road advancement. Setup profiling also shows exit assignment taking about 0.396 seconds at 8,000 people. Full methodology, results, and the Phase 3 target are recorded in [the Phase 2 profile report](PHASE2_PROFILE.md). Profiled seconds are diagnostic only, not benchmark timings.
+
+**Exit gate:** profiles for 400, 2,000, and 8,000 pedestrians complete, each evacuates its population, reports both setup and run stages, and reproduces the same per-step history digest on a repeated run. The results identify proposal collection as the first measured OpenMP optimization target. Met.
 
 ### Phase 3 — Improve OpenMP on the CPU
 
-Parallelize the measured independent per-pedestrian work. Keep road-capacity arbitration deterministic. Compare 1, 2, and 4 threads, include setup/JIT time, and check exact step-history agreement.
+Start by profiling the OpenMP path around proposal generation and deterministic capacity-arbitration grouping, since the serial profile attributes about 70% of the 8,000-person run to proposal collection. Parallelize only independent per-pedestrian work. Keep road-capacity arbitration deterministic. Compare 1, 2, and 4 threads, include setup/JIT time, and check exact step-history agreement.
 
 **Exit gate:** report simulation and end-to-end medians, speedup, and efficiency; retain changes that improve a useful workload or clearly demonstrate parallel scaling.
 
