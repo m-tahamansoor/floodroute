@@ -121,9 +121,14 @@ def main() -> int:
             print(f"MPI ranks: {mpi_stats['ranks']}")
             print(f"MPI collectives: {mpi_stats['collective_calls']}")
             print(
-                "Logical collective payload per rank: "
+                "Rank 0 logical send payload: "
                 f"{mpi_stats['logical_collective_bytes']} bytes"
             )
+            print(
+                "Aggregate logical payload across ranks: "
+                f"{mpi_stats['aggregate_collective_bytes']} bytes"
+            )
+            print(f"MPI rank agent counts: {mpi_stats['rank_agent_counts']}")
             print(
                 f"MPI communication time: "
                 f"{mpi_stats['communication_seconds']:.6f} seconds"

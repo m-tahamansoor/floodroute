@@ -6,11 +6,11 @@ The same seeded simulation can run as a serial reference, with OpenMP CPU thread
 
 ## Project status
 
-The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). Phase 3 replaced the OpenMP path's Python proposal-list loop with stable array grouping; its [plan](docs/PHASE3_OPENMP_PLAN.md) and [report](docs/PHASE3_OPENMP_REPORT.md) document results and limits. Phase 4 added reusable CUDA buffers and removed an unused GPU output; see the [Phase 4 plan](docs/PHASE4_CUDA_PLAN.md) and [report](docs/PHASE4_CUDA_REPORT.md). The [single-laptop development plan](docs/PROJECT_PLAN.md), [semester proposal](docs/PROJECT_PROPOSAL.md), and [Ubuntu guide](docs/UBUNTU_SETUP.md) cover the broader project.
+The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). Phase 3 replaced the OpenMP path's Python proposal-list loop with stable array grouping; its [plan](docs/PHASE3_OPENMP_PLAN.md) and [report](docs/PHASE3_OPENMP_REPORT.md) document results and limits. Phase 4 added reusable CUDA buffers and removed an unused GPU output; see the [Phase 4 plan](docs/PHASE4_CUDA_PLAN.md) and [report](docs/PHASE4_CUDA_REPORT.md). Phase 5 vectorized MPI rank-local calculations and reduced collectives; see its [plan](docs/PHASE5_MPI_PLAN.md) and [measured report](docs/PHASE5_MPI_REPORT.md). The [single-laptop development plan](docs/PROJECT_PLAN.md), [semester proposal](docs/PROJECT_PROPOSAL.md), and [Ubuntu guide](docs/UBUNTU_SETUP.md) cover the broader project.
 
 ![Flooded road network with closures, shortcuts, gates, and moving pedestrians](docs/assets/floodstride_heavy_flood.gif)
 
-The chart below is a five-repeat Windows sample. It shows simulation time separately from setup time: OpenMP improves the simulation-only median in this run, while CUDA transfer overhead and local MPI communication make their complete runs slower. Ubuntu results are documented separately. Results depend on hardware and workload.
+The chart below is a five-repeat Windows run of the heavy-flood crowding case at 8,000 people. It shows simulation time separately from setup time: OpenMP and two-rank local MPI improve the simulation median, and MPI also finishes sooner end to end on this workload. CUDA remains slower overall because setup and device transfers take time. Small MPI workloads can still lose to serial because process and communication overhead dominate. See the [Phase 5 report](docs/PHASE5_MPI_REPORT.md) for one-, two-, and four-rank medians and the measured limits. Ubuntu results are documented separately; results depend on hardware and workload.
 
 ![Five-run sample comparing median runtime and speedup](docs/assets/benchmark_comparison.png)
 
@@ -76,6 +76,14 @@ To inspect the OpenMP path before and after CPU changes, profile the Numba calls
 ```
 
 OpenMP diagnostic profiles are written under `results/openmp-profiles/`.
+
+To inspect Python work and collective costs for local MPI ranks, run the MPI profiler through the same `mpiexec` launcher used by the project. Profiled times include instrumentation overhead; use the benchmark command above for performance comparisons:
+
+```bat
+.\.venv\Library\bin\mpiexec.exe -n 4 .\.venv\Scripts\python.exe scripts\profile_mpi.py --scenario scenarios\heavy_flood_crowded.json --population 8000 --output results\mpi-profiles\pop-8000-ranks-4
+```
+
+The profiler writes one text, JSON, and `.prof` file per rank, plus a combined report under `results/`.
 
 To inspect CUDA allocations, kernel launches, transfers, and Python host costs, run the CUDA diagnostic profiler. Instrumented timings are not benchmark timings:
 

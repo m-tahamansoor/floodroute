@@ -153,6 +153,11 @@ def main() -> int:
             }
             for section in ("gpu", "mpi"):
                 for key, value in summary.get(section, {}).items():
+                    if section == "mpi" and key == "rank_agent_counts":
+                        record["mpi_rank_agent_counts"] = ",".join(
+                            str(count) for count in value
+                        )
+                        continue
                     if isinstance(value, (int, float, str)):
                         record[f"{section}_{key}"] = value
             if mode == "openmp":

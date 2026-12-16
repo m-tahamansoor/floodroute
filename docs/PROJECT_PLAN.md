@@ -73,7 +73,9 @@ Profile kernel time, host-to-device/device-to-host bytes and time, launch count,
 
 Keep rank ownership explicit and measure 1, 2, and 4 local ranks. Profile the current collective traffic and Python-side rank work. Reduce communication only when the update remains deterministic and can still be checked against serial.
 
-**Exit gate:** histories match serial for all selected rank counts, with rank loads, collective counts, logical payload, communication time, and end-to-end time reported. Label results as one-laptop MPI.
+**Status:** complete. NumPy masks and indexed operations replaced Python agent loops in rank-owned proposal and movement calculations. MPI collectives fell from 9 to 3 per simulation step. Uneven and empty rank slices passed; all 400/2,000/8,000-person histories matched serial at 1, 2, and 4 ranks. Five-repeat results at 400 and 8,000 people show the expected small-workload overhead and a 3.0–3.7× simulation speedup at 8,000 people. See the [Phase 5 plan](PHASE5_MPI_PLAN.md) and [measurement report](PHASE5_MPI_REPORT.md). The README chart was refreshed from a five-repeat four-mode 8,000-person run.
+
+**Exit gate:** met. Histories match serial for every selected rank count, and the report includes rank loads, collective counts, rank-local and aggregate logical payload, communication time, and end-to-end time. It identifies the measurements as one-laptop MPI.
 
 ### Phase 6 — Optional bounded model improvement
 
