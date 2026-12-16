@@ -36,6 +36,12 @@ def parse_args() -> argparse.Namespace:
         default="serial",
     )
     parser.add_argument("--threads", type=int, default=None)
+    parser.add_argument(
+        "--routing-policy",
+        choices=("static", "congestion"),
+        default="static",
+        help="Keep static routes or refresh routes from recent road demand.",
+    )
     parser.add_argument("--output", type=Path, default=RESULT_DIR)
     parser.add_argument(
         "--animate",
@@ -67,6 +73,7 @@ def main() -> int:
         mode=args.mode,
         threads=args.threads,
         mpi_comm=comm,
+        routing_policy=args.routing_policy,
     )
     setup_seconds = perf_counter() - setup_started
     if comm is not None:
@@ -106,6 +113,22 @@ def main() -> int:
         print(f"Project: {summary['project']}")
         print(f"Scenario: {summary['scenario']}")
         print(f"Mode: {summary['mode']}")
+        print(f"Routing policy: {summary['routing_policy']}")
+        if args.routing_policy == "congestion":
+            print(
+                "Congestion-rerouted entries: "
+                f"{summary['congestion_rerouted_entries']}"
+            )
+            print(
+                "Run-mean / peak road pressure: "
+                f"{summary['mean_congestion_pressure']} / "
+                f"{summary['max_congestion_pressure']}"
+            )
+            print(
+                "Route updates / time: "
+                f"{summary['routing_update_count']} / "
+                f"{summary['routing_update_seconds']} seconds"
+            )
         if args.mode == "openmp":
             print(f"OpenMP threads: {simulation.thread_count}")
         elif args.mode == "cuda":

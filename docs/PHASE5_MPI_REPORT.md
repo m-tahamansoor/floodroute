@@ -74,8 +74,8 @@ final batch.
 | 8,000 | 2 | `[4000, 4000]` | 6.210638 | 0.727093 | 6.685503 | 1.210324 | 0.615157 | 0.135097 | 3.28× |
 | 8,000 | 4 | `[2000, 2000, 2000, 2000]` | 3.796867 | 0.790871 | 4.319024 | 1.302801 | 0.656346 | 0.189749 | 3.00× |
 
-The final chart uses a separate, consistent five-repeat four-mode run at 8,000
-people and 2 MPI ranks:
+At Phase 5 completion, the README chart used a separate, consistent
+five-repeat four-mode run at 8,000 people and 2 MPI ranks:
 
 | Mode | Workers | Simulation median | Setup plus simulation median |
 |---|---:|---:|---:|
@@ -84,8 +84,9 @@ people and 2 MPI ranks:
 | CUDA | RTX 3070 Ti Laptop GPU | 2.823118 | 6.839842 |
 | MPI | 2 local ranks | 0.488843 | 1.226564 |
 
-Every history in this four-mode run matched serial. The updated comparison is
-shown in `docs/assets/benchmark_comparison.png`.
+Every history in this four-mode run matched serial. Phase 6 later refreshed the
+shared README chart for congestion-aware routing; the current chart and its
+measurements are in the [Phase 6 report](PHASE6_MODEL_REPORT.md).
 
 ## Communication and profiling
 

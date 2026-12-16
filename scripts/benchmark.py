@@ -33,6 +33,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--ranks", type=int, default=2)
     parser.add_argument(
+        "--routing-policy", choices=("static", "congestion"), default="static"
+    )
+    parser.add_argument(
         "--modes",
         nargs="+",
         choices=(*MODES, "all"),
@@ -78,6 +81,8 @@ def command_for(
         str(scenario),
         "--output",
         str(output),
+        "--routing-policy",
+        args.routing_policy,
     ]
     if args.population is not None:
         runner.extend(("--population", str(args.population)))
@@ -138,12 +143,20 @@ def main() -> int:
 
             record = {
                 "mode": mode,
+                "routing_policy": summary["routing_policy"],
                 "repetition": repetition,
                 "seed": summary["seed"],
                 "population": summary["population"],
                 "steps": summary["steps"],
                 "evacuated": summary["evacuated"],
                 "mean_exposure": summary["mean_exposure"],
+                "congestion_rerouted_entries": summary[
+                    "congestion_rerouted_entries"
+                ],
+                "mean_congestion_pressure": summary["mean_congestion_pressure"],
+                "max_congestion_pressure": summary["max_congestion_pressure"],
+                "routing_update_seconds": summary["routing_update_seconds"],
+                "routing_update_count": summary["routing_update_count"],
                 "simulation_seconds": summary["wall_clock_seconds"],
                 "end_to_end_seconds": summary["end_to_end_seconds"],
                 "setup_seconds": summary["setup_seconds"],
@@ -193,9 +206,25 @@ def main() -> int:
         end_to_end_median = median_of(mode_records, "end_to_end_seconds")
         row = {
             "mode": mode,
+            "routing_policy": args.routing_policy,
             "repeats": len(mode_records),
             "population": mode_records[0]["population"],
             "steps": mode_records[0]["steps"],
+            "median_congestion_rerouted_entries": median_of(
+                mode_records, "congestion_rerouted_entries"
+            ),
+            "median_mean_congestion_pressure": median_of(
+                mode_records, "mean_congestion_pressure"
+            ),
+            "median_max_congestion_pressure": median_of(
+                mode_records, "max_congestion_pressure"
+            ),
+            "median_routing_update_seconds": median_of(
+                mode_records, "routing_update_seconds"
+            ),
+            "median_routing_update_count": median_of(
+                mode_records, "routing_update_count"
+            ),
             "median_simulation_seconds": simulation_median,
             "median_end_to_end_seconds": end_to_end_median,
             "median_setup_seconds": median_of(mode_records, "setup_seconds"),
@@ -244,6 +273,7 @@ def main() -> int:
     report = {
         "project": "FloodStride",
         "scenario_file": str(scenario),
+        "routing_policy": args.routing_policy,
         "seed": all_runs[0]["seed"],
         "population_override": args.population,
         "repeats": args.repeats,

@@ -4,11 +4,17 @@ from __future__ import annotations
 
 from collections import deque
 import heapq
+from time import perf_counter
 from typing import Any
 
 import numpy as np
 
 from .roadmap import RoadMap
+
+
+CONGESTION_PRESSURE_MEMORY = 0.7
+CONGESTION_EDGE_PENALTY = 8.0
+CONGESTION_ROUTE_REFRESH_STEPS = 5
 
 
 class EvacuationSimulation:
@@ -29,14 +35,18 @@ class EvacuationSimulation:
         mode: str = "serial",
         threads: int | None = None,
         mpi_comm: Any | None = None,
+        routing_policy: str = "static",
     ) -> None:
         if mode not in {"serial", "openmp", "cuda", "mpi"}:
             raise ValueError("Available modes are serial, openmp, cuda, and mpi.")
+        if routing_policy not in {"static", "congestion"}:
+            raise ValueError("Routing policy must be 'static' or 'congestion'.")
         self.road_map = road_map
         self.population = int(population if population is not None else road_map.population)
         self.seed = int(seed if seed is not None else road_map.seed)
         self.max_steps = int(max_steps)
         self.mode = mode
+        self.routing_policy = routing_policy
         if self.population < 1:
             raise ValueError("Population must be at least one.")
         if self.max_steps < 1:
@@ -44,6 +54,23 @@ class EvacuationSimulation:
 
         self.rng = np.random.default_rng(self.seed)
         self.distance, self.next_edge, self.next_node = self._build_routes()
+        self.static_next_edge = self.next_edge.copy()
+        self.edge_base_cost = np.asarray(
+            [
+                float(edge.travel_steps)
+                + 3.0 / edge.capacity_per_step
+                + 2.0 * edge.exposure_per_step
+                for edge in road_map.roads
+            ],
+            dtype=np.float64,
+        )
+        self.congestion_pressure = np.zeros(len(road_map.roads), dtype=np.float64)
+        self.congestion_pressure_sum = 0.0
+        self.peak_congestion_pressure = 0.0
+        self.congestion_pressure_samples = 0
+        self.routing_update_seconds = 0.0
+        self.routing_update_count = 0
+        self.congestion_rerouted_entries = 0
         self._initialize_pedestrians()
         self.exit_queues: list[deque[int]] = [deque() for _ in road_map.exits]
         self.queued = np.zeros(self.population, dtype=np.bool_)
@@ -91,8 +118,10 @@ class EvacuationSimulation:
             communicator = MPI.COMM_WORLD if mpi_comm is None else mpi_comm
             self._parallel_backend = MPIBackend(communicator)
 
-    def _build_routes(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Precompute one shortest route tree for each exit."""
+    def _build_routes(
+        self, edge_costs: np.ndarray | None = None
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Build one shortest route tree per exit for the supplied edge costs."""
         map_data = self.road_map
         gate_count = len(map_data.exits)
         node_count = map_data.node_count
@@ -111,7 +140,9 @@ class EvacuationSimulation:
                     edge = map_data.roads[edge_index]
                     neighbor = edge.end if edge.start == node else edge.start
                     edge_cost = (
-                        float(edge.travel_steps)
+                        float(edge_costs[edge_index])
+                        if edge_costs is not None
+                        else float(edge.travel_steps)
                         + 3.0 / edge.capacity_per_step
                         + 2.0 * edge.exposure_per_step
                     )
@@ -129,6 +160,43 @@ class EvacuationSimulation:
                 + ", ".join(map(str, unreachable.tolist()))
             )
         return distance, next_edge, next_node
+
+    def _refresh_congestion_routes(self, step: int) -> None:
+        """Rebuild routes from smoothed road demand for the next step."""
+        if (
+            self.routing_policy != "congestion"
+            or (step - 1) % CONGESTION_ROUTE_REFRESH_STEPS != 0
+            or not np.any(self.congestion_pressure)
+        ):
+            return
+        started = perf_counter()
+        dynamic_costs = (
+            self.edge_base_cost
+            + CONGESTION_EDGE_PENALTY * self.congestion_pressure
+        )
+        _, self.next_edge, self.next_node = self._build_routes(dynamic_costs)
+        self.routing_update_seconds += perf_counter() - started
+        self.routing_update_count += 1
+        if self.mode == "cuda":
+            self._parallel_backend.update_routes(self.next_edge)
+
+    def _update_congestion_pressure(
+        self, proposals: dict[int, list[int] | np.ndarray]
+    ) -> None:
+        """Smooth this step's road demand into pressure for the next step."""
+        utilization = np.zeros(len(self.road_map.roads), dtype=np.float64)
+        for edge_index, contenders in proposals.items():
+            capacity = self.road_map.roads[edge_index].capacity_per_step
+            utilization[edge_index] = min(len(contenders) / capacity, 1.0)
+        self.congestion_pressure *= CONGESTION_PRESSURE_MEMORY
+        self.congestion_pressure += (1.0 - CONGESTION_PRESSURE_MEMORY) * utilization
+        mean_pressure = float(self.congestion_pressure.mean())
+        self.congestion_pressure_sum += mean_pressure
+        self.peak_congestion_pressure = max(
+            self.peak_congestion_pressure,
+            float(self.congestion_pressure.max(initial=0.0)),
+        )
+        self.congestion_pressure_samples += 1
 
     def _initialize_pedestrians(self) -> None:
         """Choose starting intersections and balance demand across small exits."""
@@ -292,6 +360,9 @@ class EvacuationSimulation:
             if not self.active.any():
                 break
 
+            # Pressure from the previous step affects choices made now.
+            self._refresh_congestion_routes(step)
+
             # Every mode uses the same seeded priority for capacity conflicts.
             order = self.rng.permutation(np.flatnonzero(self.active))
             if self.mode in {"openmp", "cuda", "mpi"}:
@@ -305,6 +376,11 @@ class EvacuationSimulation:
                 for agent in contenders[: edge.capacity_per_step]:
                     gate_index = int(self.assigned_exit[agent])
                     node = int(self.nodes[agent])
+                    if (
+                        self.routing_policy == "congestion"
+                        and edge_index != self.static_next_edge[gate_index, node]
+                    ):
+                        self.congestion_rerouted_entries += 1
                     target = int(self.next_node[gate_index, node])
                     self.current_edge[agent] = edge_index
                     self.target_node[agent] = target
@@ -312,6 +388,9 @@ class EvacuationSimulation:
                     if edge.shortcut:
                         self.shortcut_entries += 1
                         self.shortcut_usage[edge.name] += 1
+
+            if self.routing_policy == "congestion":
+                self._update_congestion_pressure(proposals)
 
             if self.mode in {"openmp", "cuda", "mpi"}:
                 arrivals.extend(self._advance_parallel())
@@ -408,6 +487,17 @@ class EvacuationSimulation:
                 for index, gate in enumerate(self.road_map.exits)
             },
             "mean_exposure": round(float(self.exposure.sum()) / self.population, 4),
+            "routing_policy": self.routing_policy,
+            "congestion_rerouted_entries": self.congestion_rerouted_entries,
+            "mean_congestion_pressure": round(
+                self.congestion_pressure_sum / self.congestion_pressure_samples
+                if self.congestion_pressure_samples
+                else 0.0,
+                6,
+            ),
+            "max_congestion_pressure": round(self.peak_congestion_pressure, 6),
+            "routing_update_seconds": round(self.routing_update_seconds, 6),
+            "routing_update_count": self.routing_update_count,
             "complete": evacuated == self.population,
         }
         if self.mode == "openmp":

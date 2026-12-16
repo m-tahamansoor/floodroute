@@ -81,7 +81,9 @@ Keep rank ownership explicit and measure 1, 2, and 4 local ranks. Profile the cu
 
 After baseline and backend optimization, decide from the project schedule whether to add congestion-aware route reconsideration at intersections. Preserve road closures, exit service limits, and seeded tie-breaking. Port any model change to the serial reference first, then all backends before timing it.
 
-**Exit gate:** document the model rule and show that all backends reproduce it. Skip this phase if it threatens the benchmark, report, or demo deadlines.
+**Status:** complete. The opt-in congestion policy keeps assigned exits fixed, refreshes open routes at intersections every five steps using smoothed prior-step road demand, and leaves static routing as the default. All four backends matched the congestion serial history at 400, 2,000, and 8,000 people; the static policy reproduced Phase 5 histories. The crowded 8,000-person serial result lowered maximum exit queue from 655 to 639 at the cost of about 0.41 seconds of route-search time and a small exposure increase. See the [Phase 6 plan](PHASE6_MODEL_PLAN.md) and [measurement report](PHASE6_MODEL_REPORT.md).
+
+**Exit gate:** met. The model rule, route-change counters, cross-backend history checks, outcomes, performance costs, and limitations are documented. The route policy remains opt-in.
 
 ### Phase 7 — Visualization and explanation
 

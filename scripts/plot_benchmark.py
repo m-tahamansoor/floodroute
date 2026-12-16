@@ -112,11 +112,13 @@ def main() -> int:
         speedup_ax.bar_label(bars, fmt="%.2f×", padding=2, fontsize=8)
 
     population = report.get("population_override") or rows[0]["population"]
+    routing_policy = report.get("routing_policy", "static")
     gpu_names = sorted({row["gpu"] for row in rows if row.get("gpu")})
     gpu_note = f"GPU: {', '.join(gpu_names)}  •  " if gpu_names else ""
     detail = (
         f"{Path(report['scenario_file']).name}  •  {gpu_note}"
         f"{population:,} pedestrians  •  seed {report['seed']}  •  "
+        f"routing {routing_policy}  •  "
         f"{report['repeats']} repeats  •  "
         f"OpenMP {report['openmp_threads']} threads  •  "
         f"MPI {report['mpi_ranks']} local ranks"

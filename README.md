@@ -6,11 +6,11 @@ The same seeded simulation can run as a serial reference, with OpenMP CPU thread
 
 ## Project status
 
-The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). Phase 3 replaced the OpenMP path's Python proposal-list loop with stable array grouping; its [plan](docs/PHASE3_OPENMP_PLAN.md) and [report](docs/PHASE3_OPENMP_REPORT.md) document results and limits. Phase 4 added reusable CUDA buffers and removed an unused GPU output; see the [Phase 4 plan](docs/PHASE4_CUDA_PLAN.md) and [report](docs/PHASE4_CUDA_REPORT.md). Phase 5 vectorized MPI rank-local calculations and reduced collectives; see its [plan](docs/PHASE5_MPI_PLAN.md) and [measured report](docs/PHASE5_MPI_REPORT.md). The [single-laptop development plan](docs/PROJECT_PLAN.md), [semester proposal](docs/PROJECT_PROPOSAL.md), and [Ubuntu guide](docs/UBUNTU_SETUP.md) cover the broader project.
+The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). Phase 3 replaced the OpenMP path's Python proposal-list loop with stable array grouping; its [plan](docs/PHASE3_OPENMP_PLAN.md) and [report](docs/PHASE3_OPENMP_REPORT.md) document results and limits. Phase 4 added reusable CUDA buffers and removed an unused GPU output; see the [Phase 4 plan](docs/PHASE4_CUDA_PLAN.md) and [report](docs/PHASE4_CUDA_REPORT.md). Phase 5 vectorized MPI rank-local calculations and reduced collectives; see its [plan](docs/PHASE5_MPI_PLAN.md) and [measured report](docs/PHASE5_MPI_REPORT.md). Phase 6 adds opt-in congestion-aware routing that preserves assigned exits; see its [plan](docs/PHASE6_MODEL_PLAN.md) and [results](docs/PHASE6_MODEL_REPORT.md). The [single-laptop development plan](docs/PROJECT_PLAN.md), [semester proposal](docs/PROJECT_PROPOSAL.md), and [Ubuntu guide](docs/UBUNTU_SETUP.md) cover the broader project.
 
 ![Flooded road network with closures, shortcuts, gates, and moving pedestrians](docs/assets/floodstride_heavy_flood.gif)
 
-The chart below is a five-repeat Windows run of the heavy-flood crowding case at 8,000 people. It shows simulation time separately from setup time: OpenMP and two-rank local MPI improve the simulation median, and MPI also finishes sooner end to end on this workload. CUDA remains slower overall because setup and device transfers take time. Small MPI workloads can still lose to serial because process and communication overhead dominate. See the [Phase 5 report](docs/PHASE5_MPI_REPORT.md) for one-, two-, and four-rank medians and the measured limits. Ubuntu results are documented separately; results depend on hardware and workload.
+The chart below is a five-repeat Windows run of the heavy-flood crowding case at 8,000 people using congestion-aware routing. OpenMP and two-rank local MPI improve both simulation and end-to-end medians; CUDA still spends more time setting up and transferring data than it saves on this workload. The congestion policy lowers the maximum exit queue modestly, at the cost of route-search time and slightly higher exposure. It is opt-in; static routing remains the default. See the [Phase 5 report](docs/PHASE5_MPI_REPORT.md) and [Phase 6 report](docs/PHASE6_MODEL_REPORT.md) for measurements and limits. Ubuntu results are documented separately; results depend on hardware and workload.
 
 ![Five-run sample comparing median runtime and speedup](docs/assets/benchmark_comparison.png)
 
@@ -44,6 +44,21 @@ The Windows MPI package installs into this environment. CUDA runs require a comp
 
 Append `--animate` to a run to save and display the animated map. The animation shows water, closed roads, shortcuts, gates, moving pedestrians, and exit queues. It shows the simulated people and streets, not physical CPU cores. OpenMP parallel loops work on pedestrian records, CUDA launches GPU threads for those records, and MPI assigns each process a slice; the timing chart and run summaries show the actual worker counts and measured costs. Local MPI ranks are processes sharing this laptop, not separate computers.
 
+## Try congestion-aware routing
+
+Static routing remains the default. To let people waiting at intersections
+reconsider a route to their already assigned exit based on recent road demand,
+add `--routing-policy congestion` to a run:
+
+```bat
+.\.venv\Scripts\python.exe run_project.py --mode serial --routing-policy congestion --scenario scenarios\heavy_flood_crowded.json
+```
+
+The policy updates congestion pressure every step and refreshes route tables
+every five steps. Its summary reports rerouted entries, pressure, and route
+search time. It does not change the assigned exit or interrupt pedestrians
+already on a road.
+
 ## Repeatable comparison
 
 The benchmark command uses the same seed, scenario, and population for every mode. It verifies per-step histories against serial and writes raw runs plus median summaries under `results/`:
@@ -60,6 +75,10 @@ To compare several population sizes and local worker counts, run the laptop scal
 ```
 
 Combined medians are written to `results/scaling-sweep/scaling_medians.csv`; per-configuration reports stay under the same ignored results folder.
+
+Add `--routing-policy congestion` to the sweep command to compare local
+workers while using congestion-aware routes. The default sweep continues to
+measure the static policy.
 
 To inspect serial Python hotspots at the same population sizes, collect diagnostic profiles. The script warms runtime imports and reports setup separately from simulation. These cProfile timings include profiler overhead and are used to find hotspots, not to claim speedups. See the [Phase 2 profile report](docs/PHASE2_PROFILE.md) for the measured result and next-step decision:
 

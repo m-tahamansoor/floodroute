@@ -66,7 +66,7 @@ def _advance_kernel(
 
 
 class CudaBackend:
-    """Own static routes and reusable staging buffers for one simulation."""
+    """Own route tables and reusable staging buffers for one simulation."""
 
     def __init__(
         self,
@@ -210,6 +210,18 @@ class CudaBackend:
         self.stats["host_to_device_bytes"] = self._initial_h2d_bytes
         self.stats["device_to_host_bytes"] = 0
         self.stats["kernel_launches"] = 0
+
+    def update_routes(self, next_edge: np.ndarray) -> None:
+        """Copy the refreshed edge-choice table into its persistent device buffer."""
+        if next_edge.shape != self.d_next_edge.shape:
+            raise ValueError(
+                "The refreshed CUDA edge table must keep its original shape."
+            )
+        started = perf_counter()
+        self.d_next_edge.copy_to_device(next_edge)
+        cuda.synchronize()
+        self.stats["host_to_device_seconds"] += perf_counter() - started
+        self.stats["host_to_device_bytes"] += next_edge.nbytes
 
     def _copy_inputs(
         self,

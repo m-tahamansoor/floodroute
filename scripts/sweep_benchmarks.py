@@ -27,6 +27,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--threads", nargs="+", type=int, default=[1, 2, 4])
     parser.add_argument("--ranks", nargs="+", type=int, default=[1, 2, 4])
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument(
+        "--routing-policy", choices=("static", "congestion"), default="static"
+    )
     parser.add_argument("--output", type=Path, default=ROOT / "results" / "scaling-sweep")
     return parser.parse_args()
 
@@ -36,6 +39,7 @@ def run_configuration(
     workers: int,
     population: int,
     scenario: Path,
+    routing_policy: str,
     repeats: int,
     output: Path,
 ) -> dict:
@@ -54,6 +58,8 @@ def run_configuration(
         str(workers if mode == "openmp" else 4),
         "--ranks",
         str(workers if mode == "mpi" else 2),
+        "--routing-policy",
+        routing_policy,
         "--modes",
         "serial",
         mode,
@@ -62,7 +68,7 @@ def run_configuration(
     ]
     print(
         f"\n=== {population} people | {mode} | {workers} worker(s) | "
-        f"{repeats} repeats ===",
+        f"routing {routing_policy} | {repeats} repeats ===",
         flush=True,
     )
     subprocess.run(command, cwd=ROOT, check=True)
@@ -76,6 +82,7 @@ def run_configuration(
             "population": population,
             "workers": workers,
             "repeats": repeats,
+            "routing_policy": routing_policy,
             "seed": report["seed"],
             "serial_median_simulation_seconds": summaries["serial"][
                 "median_simulation_seconds"
@@ -110,7 +117,7 @@ def main() -> int:
     results: list[dict] = []
     for population in dict.fromkeys(args.populations):
         for mode, workers in configurations:
-            label = f"pop_{population}_{mode}_{workers}"
+            label = f"pop_{population}_{args.routing_policy}_{mode}_{workers}"
             config_dir = output_root / label
             results.append(
                 run_configuration(
@@ -118,6 +125,7 @@ def main() -> int:
                     workers,
                     population,
                     scenario,
+                    args.routing_policy,
                     args.repeats,
                     config_dir,
                 )
@@ -130,6 +138,7 @@ def main() -> int:
         "mode",
         "workers",
         "repeats",
+        "routing_policy",
         "steps",
         "median_simulation_seconds",
         "median_end_to_end_seconds",
@@ -162,6 +171,7 @@ def main() -> int:
                 "openmp_threads": list(dict.fromkeys(args.threads)),
                 "mpi_ranks": list(dict.fromkeys(args.ranks)),
                 "repeats": args.repeats,
+                "routing_policy": args.routing_policy,
                 "machine_scope": "one laptop; MPI ranks share its local memory and processors",
                 "results": results,
             },
