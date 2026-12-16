@@ -31,13 +31,17 @@ MPI runs use several processes on this one laptop. They are useful for studying 
 
 Record the current commit, hardware, Python versions, benchmark commands, and correctness results. Keep generated outputs out of Git and retain reproducible scripts and selected charts.
 
-**Exit gate:** a clean checkout can run the four-mode 400-person smoke benchmark on either OS, and the Ubuntu result note is pushed.
+**Status:** complete. The pushed baseline commit, laptop environment, four-mode smoke results, and five-repeat Windows/Ubuntu medians are recorded in BASELINE.md. Both OS smoke runs passed, and the Ubuntu results note is pushed.
+
+**Exit gate:** a clean checkout can run the four-mode 400-person smoke benchmark on either OS, and the Ubuntu result note is pushed. Met.
 
 ### Phase 1 — Define the one-laptop experiment matrix
 
 Use one scenario, seed, population, and stopping rule for each comparison. Start with 400, 2,000, and 8,000 pedestrians. Measure OpenMP at 1, 2, and 4 threads; CUDA on the one GPU; and MPI at 1, 2, and 4 local ranks. Try larger populations only when runtime and memory remain comfortable.
 
 Use at least five repetitions for final numbers. Warm up JIT paths, preserve each run's summary, and compare every step-history file to serial. The new sweep script automates this matrix and writes combined CSV/JSON summaries under the ignored results folder.
+
+**Status:** in progress. The sweep script is implemented and a small one-population smoke sweep passed. The full population/thread/rank matrix remains to be run.
 
 **Exit gate:** the sweep completes on this laptop and every recorded parallel configuration passes the serial-history comparison.
 

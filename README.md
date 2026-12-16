@@ -6,7 +6,7 @@ The same seeded simulation can run as a serial reference, with OpenMP CPU thread
 
 ## Project status
 
-The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The Ubuntu 8,000-person benchmark results are recorded in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). The next development stage automates one-laptop scaling sweeps and uses profiles to guide optimization. See [the semester proposal](docs/PROJECT_PROPOSAL.md), [the single-laptop development plan](docs/PROJECT_PLAN.md), and [the Ubuntu guide](docs/UBUNTU_SETUP.md).
+The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). A first laptop scaling sweep has been added, and broader sweeps and profile-guided optimization are next. See [the semester proposal](docs/PROJECT_PROPOSAL.md), [the single-laptop development plan](docs/PROJECT_PLAN.md), and [the Ubuntu guide](docs/UBUNTU_SETUP.md).
 
 ![Flooded road network with closures, shortcuts, gates, and moving pedestrians](docs/assets/floodstride_heavy_flood.gif)
 
