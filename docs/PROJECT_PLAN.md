@@ -21,8 +21,8 @@ MPI runs use several processes on this one laptop. They are useful for studying 
 - The same seeded map and movement rules run in serial, OpenMP, CUDA, and MPI modes.
 - Four scenarios cover normal streets, main-road flooding, heavy flooding, and crowding.
 - The map uses a heavily flooded west side, a closed arterial segment, six shortcuts, and ten small exit gates.
-- An 8,000-person heavy-flood case completed in 431 steps on Windows and Ubuntu; all parallel step histories matched serial.
-- Five-repeat results exist for both operating systems. On the measured workloads, OpenMP reduced simulation time. CUDA and MPI took longer end to end because transfers, launches, setup, and communication have real costs.
+- An 8,000-person heavy-flood case completed in 431 steps on Windows and Ubuntu under WSL2; all parallel step histories matched serial.
+- Five-repeat results exist for Windows and Ubuntu 26.04 under WSL2 on this laptop. Ubuntu timings include the WSL2 virtualization layer and do not represent native-boot Ubuntu performance. OpenMP reduced simulation time on the measured workloads; CUDA and MPI end-to-end costs include transfers, launches, setup, and communication.
 - The repository already has a run benchmark, a result chart, and map animation. Remaining work focuses on deeper scaling measurements and targeted improvements.
 
 ## Phases and exit gates

@@ -3,10 +3,12 @@
 ## Goal and scope
 
 Check that FloodStride's static-routing workload and parallel backends produce
-the same evacuation histories on Windows and Ubuntu on this one laptop, then
-compare their measured times. This is an OS comparison on one computer, not a
-distributed multi-machine experiment. Do not change firmware, drivers, GPU
-settings, or operating-system configuration for this phase.
+the same evacuation histories on Windows and an Ubuntu environment on this one
+laptop, then compare their measured times. Record whether Ubuntu runs natively
+or under WSL2. WSL2 timings include its virtualization layer and must be
+described as Windows versus Ubuntu on WSL2, not as a bare-metal OS comparison.
+This is not a distributed multi-machine experiment. Do not change firmware,
+drivers, GPU settings, or operating-system configuration for this phase.
 
 ## Fixed experiment
 
@@ -32,8 +34,9 @@ different worker counts as if they were paired.
    and logical processor count, GPU model/driver/memory, and MPI library. Do
    not collect the computer name or account name.
 2. Run the Windows matrix and record its compact median summary and metadata.
-3. Run the same Ubuntu matrix after rebooting this laptop. Keep raw samples
-   under the ignored `results/` directory.
+3. Run the same matrix in the selected Ubuntu environment. Keep raw samples
+   under the ignored `results/` directory and let the metadata record whether
+   the environment is native Linux or WSL2.
 4. Validate both reports contain the exact matrix, five repeats, seed 7,
    static routing, complete evacuation, and matching backend/serial histories.
 5. Compare step counts for each matching population/backend/worker row across
@@ -55,6 +58,9 @@ different worker counts as if they were paired.
   relevant OS; driver and MPI library versions may differ.
 - State that machine load, OS, Python/runtime versions, and drivers can affect
   the measurements. The results describe this laptop and software environment.
+- If the captured Linux kernel identifies WSL2, state that WSL2 virtualization
+  is part of the measured environment; do not present those timing ratios as a
+  native dual-boot Windows/Ubuntu comparison.
 
 ## Exit gates
 
@@ -68,6 +74,8 @@ different worker counts as if they were paired.
 - The report and chart identify each timing boundary and use only data in the
   saved summaries. The README and Ubuntu setup instructions point to the final
   commands and results.
+- The report identifies native Ubuntu or WSL2 accurately and limits timing
+  claims to the environment actually measured.
 
 ## Expected files
 
