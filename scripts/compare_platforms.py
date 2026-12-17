@@ -17,6 +17,8 @@ DATA_DIR = ROOT / "docs" / "data"
 REPORT_PATH = ROOT / "docs" / "PHASE8_CROSS_PLATFORM_REPORT.md"
 CHART_PATH = ROOT / "docs" / "assets" / "platform_comparison.png"
 CSV_PATH = DATA_DIR / "platform_timing_comparison.csv"
+PROJECT_PLAN_PATH = ROOT / "docs" / "PROJECT_PLAN.md"
+README_PATH = ROOT / "README.md"
 WORKERS = {"openmp": (1, 2, 4), "cuda": (1,), "mpi": (1, 2, 4)}
 COLORS = {"openmp": "#2878b5", "cuda": "#e1812c", "mpi": "#3a923a"}
 MARKERS = {1: "s", 2: "o", 4: "^"}
@@ -240,6 +242,36 @@ def write_comparison(windows: dict, ubuntu: dict, windows_env: dict, ubuntu_env:
     print(f"Timing data: {CSV_PATH}")
 
 
+def mark_phase_complete(plan_path: Path = PROJECT_PLAN_PATH, readme_path: Path = README_PATH) -> None:
+    plan = plan_path.read_text(encoding="utf-8")
+    start = plan.index("### Phase 8 — Final benchmark and cross-platform check")
+    end = plan.index("### Phase 9 — Course report and release", start)
+    completed_section = """### Phase 8 — Final benchmark and cross-platform check
+
+Repeat the chosen matrix on Windows and Ubuntu on the same laptop. Record OS/Python version, GPU, thread/rank counts, population, seed, repeats, and medians. Explain timing differences between operating systems and between run-only and end-to-end timing.
+
+**Status:** complete. Both operating systems completed the same 21-configuration, five-repeat matrix on this laptop. Every parallel run matched its same-OS serial reference, all populations evacuated, and corresponding rows had equal evacuation step counts across operating systems. The [cross-platform report](PHASE8_CROSS_PLATFORM_REPORT.md) records environment details, medians, time ratios, costs, and limitations; source summaries are in `docs/data/`.
+
+**Exit gate:** documented commands recreate matching histories and a benchmark summary on both OS installs. Met.
+
+"""
+    plan_path.write_text(plan[:start] + completed_section + plan[end:], encoding="utf-8")
+
+    readme = readme_path.read_text(encoding="utf-8")
+    heading = "## Final cross-platform check\n"
+    start = readme.index(heading)
+    end = readme.find("\n## ", start + len(heading))
+    if end < 0:
+        end = len(readme)
+    completed = """## Final cross-platform check
+
+Phase 8 is complete. The Windows and Ubuntu matrices ran on this laptop with
+matching evacuation step counts. See the [cross-platform report](docs/PHASE8_CROSS_PLATFORM_REPORT.md)
+and [run guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md) for measurements,
+commands, and limits."""
+    readme_path.write_text(readme[:start] + completed + readme[end:], encoding="utf-8")
+
+
 def compare() -> int:
     windows, windows_env = load_platform("windows")
     ubuntu, ubuntu_env = load_platform("ubuntu")
@@ -248,6 +280,7 @@ def compare() -> int:
     pairs = verify_pair(windows, ubuntu)
     make_chart(pairs, windows)
     write_comparison(windows, ubuntu, windows_env, ubuntu_env, pairs)
+    mark_phase_complete()
     print(f"Compared {len(pairs)} matched configurations; every row passed history and step-count checks.")
     print(f"Cross-platform chart: {CHART_PATH}")
     return 0

@@ -57,7 +57,7 @@ environment record, CSV, report, and chart so the final project contains both
 OS results:
 
 ```bash
-git add docs/data/ubuntu_environment.json docs/data/ubuntu_scaling_summary.json docs/data/platform_timing_comparison.csv docs/PHASE8_CROSS_PLATFORM_REPORT.md docs/assets/platform_comparison.png
+git add README.md docs/PROJECT_PLAN.md docs/data/ubuntu_environment.json docs/data/ubuntu_scaling_summary.json docs/data/platform_timing_comparison.csv docs/PHASE8_CROSS_PLATFORM_REPORT.md docs/assets/platform_comparison.png
 git commit -m "Record Phase 8 Ubuntu benchmark comparison"
 git push
 ```
