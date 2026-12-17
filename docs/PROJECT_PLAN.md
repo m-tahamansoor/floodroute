@@ -97,9 +97,9 @@ Keep the animated map focused on the fictional district and pedestrian flow. Exp
 
 Repeat the chosen matrix on Windows and Ubuntu on the same laptop. Record OS/Python version, GPU, thread/rank counts, population, seed, repeats, and medians. Explain timing differences between operating systems and between run-only and end-to-end timing.
 
-**Status:** the Windows matrix is complete: all 21 configurations ran five repeats, all 105 parallel runs matched their serial references, and all populations evacuated. The Ubuntu comparison command has also completed and reported 21 matched configurations passing history and evacuation-step checks. Captured metadata identifies Ubuntu 26.04 under WSL2, so its timings include WSL2 virtualization. The generated Ubuntu summary, environment, timing CSV, report, and chart still need to be committed and pushed before this phase is closed. See the [Phase 8 guide](PHASE8_CROSS_PLATFORM_GUIDE.md) and [Phase 8 plan](PHASE8_CROSS_PLATFORM_PLAN.md).
+**Status:** complete for Windows versus Ubuntu 26.04 LTS under WSL2. Both environments completed the same 21-configuration, five-repeat matrix on this laptop. Every parallel run matched its same-environment serial reference, all populations evacuated, and corresponding rows had equal evacuation step counts. The [cross-platform report](PHASE8_CROSS_PLATFORM_REPORT.md) records environment details, medians, time ratios, costs, and limitations; source summaries are in `docs/data/`. The Ubuntu measurements ran in WSL2, so their time ratios include WSL2 virtualization and do not represent a native dual-boot OS comparison.
 
-**Exit gate:** pending publication of the generated Ubuntu comparison bundle to GitHub.
+**Exit gate:** documented commands recreate matching histories and a benchmark summary in Windows and the recorded Ubuntu environment. Met.
 
 ### Phase 9 — Course report and release
 

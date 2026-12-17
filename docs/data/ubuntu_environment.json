@@ -1,0 +1,39 @@
+{
+  "captured_at_utc": "2026-12-17T16:27:34+00:00",
+  "os": {
+    "system": "Linux",
+    "release": "6.18.33.2-microsoft-standard-WSL2",
+    "version": "#1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "distribution": {
+      "name": "Ubuntu",
+      "id": "ubuntu",
+      "version": "26.04",
+      "pretty_name": "Ubuntu 26.04 LTS"
+    }
+  },
+  "python": {
+    "version": "3.14.4",
+    "implementation": "CPython"
+  },
+  "cpu": {
+    "architecture": "x86_64",
+    "model": "not reported",
+    "logical_processors": 16
+  },
+  "gpus": [
+    {
+      "name": "NVIDIA GeForce RTX 3070 Ti Laptop GPU",
+      "driver": "610.91",
+      "memory": "8192 MiB"
+    }
+  ],
+  "mpi_library": "Open MPI v5.0.10, package: Debian OpenMPI, ident: 5.0.10, repo rev: v5.0.10, Feb 23, 2026",
+  "packages": {
+    "numpy": "2.4.6",
+    "numba": "0.68.1",
+    "numba-cuda": "0.30.4",
+    "mpi4py": "4.1.2",
+    "matplotlib": "3.11.2"
+  }
+}

@@ -36,18 +36,16 @@ policy comparison.
 
 ## Final cross-platform check
 
-The Windows matrix is complete. The Ubuntu comparison command reported 21
-matched configurations passing history and evacuation-step checks. The
-captured environment was Ubuntu 26.04 under WSL2, so its timings include the
-WSL2 virtualization layer. The generated Ubuntu summary, environment, CSV,
-report, and chart still need to be committed and pushed from the Ubuntu clone.
-Follow the [Phase 8 guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md) and see its
-[fixed matrix and correctness gates](docs/PHASE8_CROSS_PLATFORM_PLAN.md).
+Phase 8 is complete for Windows versus Ubuntu 26.04 LTS under WSL2. The matrices ran on
+this laptop with matching evacuation step counts. The Ubuntu measurements ran in WSL2, so their time ratios include WSL2 virtualization and do not represent a native dual-boot OS comparison. See the
+[cross-platform report](docs/PHASE8_CROSS_PLATFORM_REPORT.md) and [run
+guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md) for measurements, commands, and
+limits.
 
-Phase 9 prepares the [final report, presentation, demonstration, and release](docs/PHASE9_RELEASE_PLAN.md).
-
-The Phase 9 course report is available in [Markdown](docs/FINAL_PROJECT_REPORT.md), [DOCX](docs/FINAL_PROJECT_REPORT.docx), and [PDF](docs/FINAL_PROJECT_REPORT.pdf). The [11-slide presentation](docs/FINAL_PRESENTATION.pptx) and [slide PDF](docs/FINAL_PRESENTATION.pdf) are ready for review. Use the [five-minute demo guide](docs/PHASE9_DEMO_GUIDE.md) for the live run. The [release notes](docs/PHASE9_RELEASE_NOTES.md) record the validation and remaining publish steps. The final cross-platform report bundle still needs to be pushed from the Ubuntu clone before Phase 8 and the release are closed.
-
+Phase 9 release materials: [report source](docs/FINAL_PROJECT_REPORT.md),
+[DOCX](docs/FINAL_PROJECT_REPORT.docx), [report PDF](docs/FINAL_PROJECT_REPORT.pdf),
+[presentation](docs/FINAL_PRESENTATION.pptx), [slide PDF](docs/FINAL_PRESENTATION.pdf),
+and [five-minute demo guide](docs/PHASE9_DEMO_GUIDE.md).
 ## Windows setup
 
 Use Python 3.13 and open Command Prompt or the VS Code terminal in this repository:
