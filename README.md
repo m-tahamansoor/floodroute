@@ -36,11 +36,17 @@ policy comparison.
 
 ## Final cross-platform check
 
-Phase 8's fresh Windows matrix is complete. The matching Ubuntu run and
-cross-OS report are in progress; follow the [Phase 8 guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md)
-after pulling the latest commit into the Ubuntu clone. The
-[cross-platform plan](docs/PHASE8_CROSS_PLATFORM_PLAN.md) explains the fixed matrix and
-correctness gates.
+The Windows matrix is complete. The Ubuntu comparison command reported 21
+matched configurations passing history and evacuation-step checks. The
+captured environment was Ubuntu 26.04 under WSL2, so its timings include the
+WSL2 virtualization layer. The generated Ubuntu summary, environment, CSV,
+report, and chart still need to be committed and pushed from the Ubuntu clone.
+Follow the [Phase 8 guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md) and see its
+[fixed matrix and correctness gates](docs/PHASE8_CROSS_PLATFORM_PLAN.md).
+
+Phase 9 prepares the [final report, presentation, demonstration, and release](docs/PHASE9_RELEASE_PLAN.md).
+
+The Phase 9 course report is available in [Markdown](docs/FINAL_PROJECT_REPORT.md), [DOCX](docs/FINAL_PROJECT_REPORT.docx), and [PDF](docs/FINAL_PROJECT_REPORT.pdf). The [11-slide presentation](docs/FINAL_PRESENTATION.pptx) and [slide PDF](docs/FINAL_PRESENTATION.pdf) are ready for review. Use the [five-minute demo guide](docs/PHASE9_DEMO_GUIDE.md) for the live run. The [release notes](docs/PHASE9_RELEASE_NOTES.md) record the validation and remaining publish steps. The final cross-platform report bundle still needs to be pushed from the Ubuntu clone before Phase 8 and the release are closed.
 
 ## Windows setup
 

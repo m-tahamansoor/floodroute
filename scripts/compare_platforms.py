@@ -294,7 +294,12 @@ Phase 8 is complete for Windows versus {runtime_label}. The matrices ran on
 this laptop with matching evacuation step counts.{scope_note} See the
 [cross-platform report](docs/PHASE8_CROSS_PLATFORM_REPORT.md) and [run
 guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md) for measurements, commands, and
-limits."""
+limits.
+
+Phase 9 release materials: [report source](docs/FINAL_PROJECT_REPORT.md),
+[DOCX](docs/FINAL_PROJECT_REPORT.docx), [report PDF](docs/FINAL_PROJECT_REPORT.pdf),
+[presentation](docs/FINAL_PRESENTATION.pptx), [slide PDF](docs/FINAL_PRESENTATION.pdf),
+and [five-minute demo guide](docs/PHASE9_DEMO_GUIDE.md)."""
     readme_path.write_text(readme[:start] + completed + readme[end:], encoding="utf-8")
 
 
