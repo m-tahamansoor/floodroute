@@ -14,6 +14,26 @@ The chart below is a five-repeat Windows run of the heavy-flood crowding case at
 
 ![Five-run sample comparing median runtime and speedup](docs/assets/benchmark_comparison.png)
 
+## Scaling and measured parallel costs
+
+The static-routing scaling dashboard compares serial, OpenMP, CUDA, and local
+MPI results for 400, 2,000, and 8,000 pedestrians. It shows simulation and
+setup-inclusive time separately, plus paired speedup against serial. The
+companion graphic shows measured MPI communication time, CUDA kernel and
+transfer time, and transfer volume. These charts use repeated measurements
+from this one laptop; small workloads can be dominated by setup and transfer
+overhead. MPI ranks are local processes, not remote computers.
+
+![Static-routing runtime and speedup across populations and worker counts](docs/assets/scaling_dashboard.png)
+
+![Measured MPI communication and CUDA kernel and transfer costs](docs/assets/scaling_costs.png)
+
+See the [five-minute demo guide](docs/DEMO_GUIDE.md) for an easy presentation
+order, commands, and chart explanations, and the [Phase 7 report](docs/PHASE7_VISUALIZATION_REPORT.md)
+for the measured results and limitations. The scaling figures come from the
+static-routing sweep; the chart above remains the separate Phase 6 congestion
+policy comparison.
+
 ## Windows setup
 
 Use Python 3.13 and open Command Prompt or the VS Code terminal in this repository:

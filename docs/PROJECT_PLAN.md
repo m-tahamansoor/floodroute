@@ -89,7 +89,9 @@ After baseline and backend optimization, decide from the project schedule whethe
 
 Keep the animated map focused on the fictional district and pedestrian flow. Expand the benchmark chart to compare population sizes and worker counts using measured results. Show GPU transfer and MPI communication costs clearly; do not depict hardware activity that the program has not measured.
 
-**Exit gate:** the demo explains the flood map, one evacuation run, and the performance chart in a few minutes.
+**Status:** complete. The animated map retains its district and pedestrian meaning. The validated static-routing dashboard covers 400, 2,000, and 8,000 people; OpenMP 1/2/4 threads; CUDA; and MPI 1/2/4 local ranks, with five repeats per configuration. All 105 parallel repetitions matched their paired serial histories. A separate chart reports measured CUDA kernel/transfer time and bytes plus MPI communication time. The [demo guide](DEMO_GUIDE.md) gives a short presentation order and commands; the [Phase 7 report](PHASE7_VISUALIZATION_REPORT.md) records results and limits. Outputs are derived from the ignored `results/phase7-static-sweep/` data.
+
+**Exit gate:** the charts use only validated measurement data, reject an incomplete matrix, and explain the flood map, an evacuation run, and performance limits in a few minutes. Met.
 
 ### Phase 8 — Final benchmark and cross-platform check
 

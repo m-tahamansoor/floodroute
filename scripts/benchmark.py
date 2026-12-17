@@ -254,6 +254,12 @@ def main() -> int:
             row["median_kernel_seconds"] = median_of(
                 mode_records, "gpu_kernel_seconds"
             )
+            row["median_host_to_device_seconds"] = median_of(
+                mode_records, "gpu_host_to_device_seconds"
+            )
+            row["median_device_to_host_seconds"] = median_of(
+                mode_records, "gpu_device_to_host_seconds"
+            )
             row["median_host_to_device_bytes"] = median_of(
                 mode_records, "gpu_host_to_device_bytes"
             )
