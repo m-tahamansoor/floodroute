@@ -56,3 +56,10 @@ python run_project.py --mode serial --scenario scenarios/heavy_flood.json --anim
 ```
 
 Benchmark results and run outputs are written under `results/`. The benchmark checks per-step output against serial before it reports medians.
+
+## 6. Run the final Windows/Ubuntu comparison
+
+The Phase 8 Windows baseline and exact Ubuntu commands are documented in the
+[cross-platform run guide](PHASE8_CROSS_PLATFORM_GUIDE.md). Run that complete
+matrix after pulling the latest repository so both operating systems use the
+same scenario, seed, populations, worker counts, and repeat count.

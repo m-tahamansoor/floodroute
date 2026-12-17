@@ -34,6 +34,14 @@ for the measured results and limitations. The scaling figures come from the
 static-routing sweep; the chart above remains the separate Phase 6 congestion
 policy comparison.
 
+## Final cross-platform check
+
+Phase 8's fresh Windows matrix is complete. The matching Ubuntu run and
+cross-OS report are in progress; follow the [Phase 8 guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md)
+after pulling the latest commit into the Ubuntu clone. The
+[cross-platform plan](docs/PHASE8_CROSS_PLATFORM_PLAN.md) explains the fixed matrix and
+correctness gates.
+
 ## Windows setup
 
 Use Python 3.13 and open Command Prompt or the VS Code terminal in this repository:

@@ -1,0 +1,37 @@
+{
+  "captured_at_utc": "2026-12-17T07:14:21+00:00",
+  "os": {
+    "system": "Windows",
+    "release": "11",
+    "version": "10.0.26300",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "distribution": {
+      "name": "Windows",
+      "version": "11"
+    }
+  },
+  "python": {
+    "version": "3.13.11",
+    "implementation": "CPython"
+  },
+  "cpu": {
+    "architecture": "AMD64",
+    "model": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "logical_processors": 16
+  },
+  "gpus": [
+    {
+      "name": "NVIDIA GeForce RTX 3070 Ti Laptop GPU",
+      "driver": "610.91",
+      "memory": "8192 MiB"
+    }
+  ],
+  "mpi_library": "Intel(R) MPI Library 2021.19.2 for Windows* OS",
+  "packages": {
+    "numpy": "2.4.6",
+    "numba": "0.68.1",
+    "numba-cuda": "0.30.4",
+    "mpi4py": "4.1.2",
+    "matplotlib": "3.11.2"
+  }
+}

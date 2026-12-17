@@ -97,7 +97,9 @@ Keep the animated map focused on the fictional district and pedestrian flow. Exp
 
 Repeat the chosen matrix on Windows and Ubuntu on the same laptop. Record OS/Python version, GPU, thread/rank counts, population, seed, repeats, and medians. Explain timing differences between operating systems and between run-only and end-to-end timing.
 
-**Exit gate:** documented commands recreate matching histories and a benchmark summary on both OS installs.
+**Status:** in progress. The fresh Windows matrix is complete: all 21 configurations ran five repeats, all 105 parallel runs matched their serial references, and all populations evacuated. Windows environment metadata and a sanitized summary are saved in `docs/data/`. Run the same matrix in Ubuntu with the [Phase 8 guide](PHASE8_CROSS_PLATFORM_GUIDE.md); the comparison script checks the reports and matching evacuation step counts before generating the final report/chart. See the [Phase 8 plan](PHASE8_CROSS_PLATFORM_PLAN.md).
+
+**Exit gate:** pending the Ubuntu sweep, cross-OS step-count validation, final report, and chart.
 
 ### Phase 9 — Course report and release
 
