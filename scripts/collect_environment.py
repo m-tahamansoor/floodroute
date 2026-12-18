@@ -57,7 +57,7 @@ def mpi_library() -> str | None:
     try:
         from mpi4py import MPI
 
-        return MPI.Get_library_version().splitlines()[0].strip()
+        return MPI.Get_library_version().splitlines()[0].replace("\x00", "").strip()
     except Exception as exc:  # Keep environment capture useful if MPI is unavailable.
         return f"unavailable: {type(exc).__name__}: {exc}"
 

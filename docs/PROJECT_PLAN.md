@@ -21,8 +21,8 @@ MPI runs use several processes on this one laptop. They are useful for studying 
 - The same seeded map and movement rules run in serial, OpenMP, CUDA, and MPI modes.
 - Four scenarios cover normal streets, main-road flooding, heavy flooding, and crowding.
 - The map uses a heavily flooded west side, a closed arterial segment, six shortcuts, and ten small exit gates.
-- An 8,000-person heavy-flood case completed in 431 steps on Windows and Ubuntu; all parallel step histories matched serial.
-- Five-repeat results exist for both operating systems. On the measured workloads, OpenMP reduced simulation time. CUDA and MPI took longer end to end because transfers, launches, setup, and communication have real costs.
+- An 8,000-person heavy-flood case completed in 431 steps on Windows and Ubuntu under WSL2; all parallel step histories matched serial.
+- Five-repeat results exist for Windows and Ubuntu 26.04 under WSL2 on this laptop. Ubuntu timings include the WSL2 virtualization layer and do not represent native-boot Ubuntu performance. OpenMP reduced simulation time on the measured workloads; CUDA and MPI end-to-end costs include transfers, launches, setup, and communication.
 - The repository already has a run benchmark, a result chart, and map animation. Remaining work focuses on deeper scaling measurements and targeted improvements.
 
 ## Phases and exit gates
@@ -97,15 +97,17 @@ Keep the animated map focused on the fictional district and pedestrian flow. Exp
 
 Repeat the chosen matrix on Windows and Ubuntu on the same laptop. Record OS/Python version, GPU, thread/rank counts, population, seed, repeats, and medians. Explain timing differences between operating systems and between run-only and end-to-end timing.
 
-**Status:** in progress. The fresh Windows matrix is complete: all 21 configurations ran five repeats, all 105 parallel runs matched their serial references, and all populations evacuated. Windows environment metadata and a sanitized summary are saved in `docs/data/`. Run the same matrix in Ubuntu with the [Phase 8 guide](PHASE8_CROSS_PLATFORM_GUIDE.md); the comparison script checks the reports and matching evacuation step counts before generating the final report/chart. See the [Phase 8 plan](PHASE8_CROSS_PLATFORM_PLAN.md).
+**Status:** the Windows matrix is complete: all 21 configurations ran five repeats, all 105 parallel runs matched their serial references, and all populations evacuated. The Ubuntu comparison command has also completed and reported 21 matched configurations passing history and evacuation-step checks. Captured metadata identifies Ubuntu 26.04 under WSL2, so its timings include WSL2 virtualization. The generated Ubuntu summary, environment, timing CSV, report, and chart still need to be committed and pushed before this phase is closed. See the [Phase 8 guide](PHASE8_CROSS_PLATFORM_GUIDE.md) and [Phase 8 plan](PHASE8_CROSS_PLATFORM_PLAN.md).
 
-**Exit gate:** pending the Ubuntu sweep, cross-OS step-count validation, final report, and chart.
+**Exit gate:** pending publication of the generated Ubuntu comparison bundle to GitHub.
 
 ### Phase 9 — Course report and release
 
-Prepare the report and presentation with model assumptions, serial/parallel architecture, correctness method, benchmark charts, bottleneck analysis, and limitations. Push final documentation and source changes to the GitHub repository.
+Prepare the report and presentation with model assumptions, serial/parallel architecture, correctness method, benchmark charts, bottleneck analysis, and limitations. Follow the [Phase 9 release plan](PHASE9_RELEASE_PLAN.md). Push final documentation and source changes to the GitHub repository.
 
-**Exit gate:** the repository is clean, the demo commands work, and every performance statement can be traced to saved benchmark summaries.
+**Status:** report source, DOCX/PDF, an 11-slide editable presentation and PDF, and a short demo guide are prepared from the committed Windows summary and prior phase reports. The deck passes its structural/layout check with three native editable charts and source notes on all slides. The Ubuntu cross-platform comparison files still need to be pushed before the final report can link to them and Phase 8 can close.
+
+**Exit gate:** the Phase 8 Ubuntu bundle and Phase 9 deliverables are pushed, the repository is clean, the demo commands work, and every performance statement traces to saved benchmark summaries.
 
 ## Reporting rules
 

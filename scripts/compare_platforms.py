@@ -17,6 +17,8 @@ DATA_DIR = ROOT / "docs" / "data"
 REPORT_PATH = ROOT / "docs" / "PHASE8_CROSS_PLATFORM_REPORT.md"
 CHART_PATH = ROOT / "docs" / "assets" / "platform_comparison.png"
 CSV_PATH = DATA_DIR / "platform_timing_comparison.csv"
+PROJECT_PLAN_PATH = ROOT / "docs" / "PROJECT_PLAN.md"
+README_PATH = ROOT / "README.md"
 WORKERS = {"openmp": (1, 2, 4), "cuda": (1,), "mpi": (1, 2, 4)}
 COLORS = {"openmp": "#2878b5", "cuda": "#e1812c", "mpi": "#3a923a"}
 MARKERS = {1: "s", 2: "o", 4: "^"}
@@ -33,6 +35,7 @@ def validate_environment(path: Path) -> dict:
         raise ValueError(f"No NVIDIA GPU was recorded in {path}")
     if not data.get("mpi_library") or str(data["mpi_library"]).startswith("unavailable:"):
         raise ValueError(f"MPI library metadata is missing in {path}")
+    data["mpi_library"] = str(data["mpi_library"]).replace("\x00", "").strip()
     return data
 
 
@@ -77,6 +80,16 @@ def row_map(report: dict) -> dict[tuple[int, str, int], dict]:
     }
 
 
+def linux_runtime_label(environment: dict) -> str:
+    os_data = environment["os"]
+    distribution = os_data.get("distribution", {})
+    name = distribution.get("pretty_name") or distribution.get("name") or "Linux"
+    kernel = f"{os_data.get('release', '')} {os_data.get('platform', '')}".lower()
+    if "microsoft-standard-wsl" in kernel or "wsl2" in kernel:
+        return f"{name} under WSL2"
+    return f"{name} native Linux"
+
+
 def verify_pair(windows: dict, ubuntu: dict) -> list[tuple[dict, dict]]:
     for field in ("populations", "openmp_threads", "mpi_ranks", "repeats", "seed", "routing_policy"):
         if windows.get(field) != ubuntu.get(field):
@@ -95,7 +108,7 @@ def verify_pair(windows: dict, ubuntu: dict) -> list[tuple[dict, dict]]:
     return pairs
 
 
-def make_chart(pairs: list[tuple[dict, dict]], report: dict) -> None:
+def make_chart(pairs: list[tuple[dict, dict]], report: dict, ubuntu_env: dict) -> None:
     populations = report["populations"]
     lookup = {
         (w["population"], w["mode"], w["workers"]): (w, u) for w, u in pairs
@@ -124,7 +137,7 @@ def make_chart(pairs: list[tuple[dict, dict]], report: dict) -> None:
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside lower center", ncol=4, frameon=False)
     fig.suptitle(
-        f"FloodStride OS comparison · {Path(report['scenario']).name} · seed {report['seed']} · {report['repeats']} repeats",
+        f"FloodStride Windows vs {linux_runtime_label(ubuntu_env)} · {Path(report['scenario']).name} · seed {report['seed']} · {report['repeats']} repeats",
         fontsize=13, weight="bold",
     )
     CHART_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -137,8 +150,9 @@ def environment_table(windows: dict, ubuntu: dict) -> str:
         if key == "OS":
             distribution = env["os"].get("distribution", {})
             name = distribution.get("pretty_name") or distribution.get("name")
-            version = distribution.get("version") or env["os"]["release"]
-            return f"{name} {version} ({env['os']['version']})"
+            if env["os"].get("system") == "Linux":
+                return f"{name}; kernel {env['os']['release']}"
+            return f"{name} {distribution.get('version', '')}; build {env['os']['version']}"
         if key == "Python":
             return f"{env['python']['implementation']} {env['python']['version']}"
         if key == "CPU":
@@ -199,11 +213,17 @@ def write_comparison(windows: dict, ubuntu: dict, windows_env: dict, ubuntu_env:
         writer.writeheader()
         writer.writerows(rows)
 
+    runtime_label = linux_runtime_label(ubuntu_env)
+    wsl_note = (
+        "The Linux run used WSL2. These timing ratios include the WSL2 virtualization layer and do not represent bare-metal Windows versus native-boot Ubuntu performance."
+        if " under WSL2" in runtime_label
+        else "The Linux run used a native Ubuntu boot on this laptop."
+    )
     lines = [
-        "# Phase 8 — Windows and Ubuntu comparison", "",
+        f"# Phase 8 — Windows and {runtime_label} comparison", "",
         "## Experiment and environment", "",
         f"Scenario: `scenarios/heavy_flood_crowded.json`; seed {windows['seed']}; static routing; five repeats.",
-        "The same laptop was booted into each operating system. MPI ranks are local processes.", "",
+        f"Windows and {runtime_label} were measured on the same laptop. {wsl_note} MPI ranks are local processes.", "",
         environment_table(windows_env, ubuntu_env), "",
         "All three population sizes (400, 2,000, 8,000), OpenMP thread counts (1, 2, 4), CUDA, and MPI rank counts (1, 2, 4) were measured on each OS.",
         f"Each OS completed {len(pairs)} backend configurations. All parallel runs matched their same-OS serial histories. The paired OS rows have equal evacuation step counts.", "",
@@ -232,12 +252,55 @@ def write_comparison(windows: dict, ubuntu: dict, windows_env: dict, ubuntu_env:
         )
     lines.extend([
         "", "## Correctness and interpretation", "",
-        "All parallel-to-serial history checks passed within each OS, and the corresponding Windows/Ubuntu entries have the same simulated evacuation step count. Timing differences reflect the full software environment, including OS, Python packages, MPI implementation, GPU driver, and system load. These are measurements from one laptop, not a multi-computer scaling result or real evacuation guidance.",
+        f"All parallel-to-serial history checks passed within each environment, and the corresponding Windows/{runtime_label} entries have the same simulated evacuation step count. Timing differences reflect the full software environment, including OS, Python packages, MPI implementation, GPU driver, and system load. {wsl_note} These are measurements from one laptop, not a multi-computer scaling result or real evacuation guidance.",
         "", "The complete sanitized source summaries and environment snapshots are in `docs/data/`. The numeric comparison is in `docs/data/platform_timing_comparison.csv`.",
     ])
     REPORT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Cross-platform report: {REPORT_PATH}")
     print(f"Timing data: {CSV_PATH}")
+
+
+def mark_phase_complete(ubuntu_env: dict, plan_path: Path = PROJECT_PLAN_PATH,
+                        readme_path: Path = README_PATH) -> None:
+    runtime_label = linux_runtime_label(ubuntu_env)
+    scope_note = (
+        " The Ubuntu measurements ran in WSL2, so their time ratios include WSL2 virtualization and do not represent a native dual-boot OS comparison."
+        if " under WSL2" in runtime_label
+        else " The Ubuntu measurements came from a native Linux boot."
+    )
+    plan = plan_path.read_text(encoding="utf-8")
+    start = plan.index("### Phase 8 — Final benchmark and cross-platform check")
+    end = plan.index("### Phase 9 — Course report and release", start)
+    completed_section = f"""### Phase 8 — Final benchmark and cross-platform check
+
+Repeat the chosen matrix on Windows and Ubuntu on the same laptop. Record OS/Python version, GPU, thread/rank counts, population, seed, repeats, and medians. Explain timing differences between operating systems and between run-only and end-to-end timing.
+
+**Status:** complete for Windows versus {runtime_label}. Both environments completed the same 21-configuration, five-repeat matrix on this laptop. Every parallel run matched its same-environment serial reference, all populations evacuated, and corresponding rows had equal evacuation step counts. The [cross-platform report](PHASE8_CROSS_PLATFORM_REPORT.md) records environment details, medians, time ratios, costs, and limitations; source summaries are in `docs/data/`.{scope_note}
+
+**Exit gate:** documented commands recreate matching histories and a benchmark summary in Windows and the recorded Ubuntu environment. Met.
+
+"""
+    plan_path.write_text(plan[:start] + completed_section + plan[end:], encoding="utf-8")
+
+    readme = readme_path.read_text(encoding="utf-8")
+    heading = "## Final cross-platform check\n"
+    start = readme.index(heading)
+    end = readme.find("\n## ", start + len(heading))
+    if end < 0:
+        end = len(readme)
+    completed = f"""## Final cross-platform check
+
+Phase 8 is complete for Windows versus {runtime_label}. The matrices ran on
+this laptop with matching evacuation step counts.{scope_note} See the
+[cross-platform report](docs/PHASE8_CROSS_PLATFORM_REPORT.md) and [run
+guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md) for measurements, commands, and
+limits.
+
+Phase 9 release materials: [report source](docs/FINAL_PROJECT_REPORT.md),
+[DOCX](docs/FINAL_PROJECT_REPORT.docx), [report PDF](docs/FINAL_PROJECT_REPORT.pdf),
+[presentation](docs/FINAL_PRESENTATION.pptx), [slide PDF](docs/FINAL_PRESENTATION.pdf),
+and [five-minute demo guide](docs/PHASE9_DEMO_GUIDE.md)."""
+    readme_path.write_text(readme[:start] + completed + readme[end:], encoding="utf-8")
 
 
 def compare() -> int:
@@ -246,8 +309,9 @@ def compare() -> int:
     if windows_env["os"]["system"] != "Windows" or ubuntu_env["os"]["system"] != "Linux":
         raise ValueError("Expected one Windows export and one Linux/Ubuntu export.")
     pairs = verify_pair(windows, ubuntu)
-    make_chart(pairs, windows)
+    make_chart(pairs, windows, ubuntu_env)
     write_comparison(windows, ubuntu, windows_env, ubuntu_env, pairs)
+    mark_phase_complete(ubuntu_env)
     print(f"Compared {len(pairs)} matched configurations; every row passed history and step-count checks.")
     print(f"Cross-platform chart: {CHART_PATH}")
     return 0

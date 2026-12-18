@@ -1,8 +1,11 @@
 # Phase 8 — Ubuntu run instructions
 
 The Windows matrix and its sanitized summary are in the repository's
-`docs/data/` folder. After this Phase 8 preparation is pushed, boot this same
-laptop into Ubuntu and run the commands below from the existing clone.
+`docs/data/` folder. Run the commands below in the Ubuntu environment on this
+laptop. The environment capture identifies native Ubuntu versus WSL2. If it
+reports WSL2, the Linux runs still validate the backends, but their timing
+ratios include WSL2 virtualization and do not represent native-boot Ubuntu
+performance.
 
 ## 1. Update the Ubuntu clone
 
@@ -57,7 +60,7 @@ environment record, CSV, report, and chart so the final project contains both
 OS results:
 
 ```bash
-git add docs/data/ubuntu_environment.json docs/data/ubuntu_scaling_summary.json docs/data/platform_timing_comparison.csv docs/PHASE8_CROSS_PLATFORM_REPORT.md docs/assets/platform_comparison.png
+git add README.md docs/PROJECT_PLAN.md docs/data/ubuntu_environment.json docs/data/ubuntu_scaling_summary.json docs/data/platform_timing_comparison.csv docs/PHASE8_CROSS_PLATFORM_REPORT.md docs/assets/platform_comparison.png
 git commit -m "Record Phase 8 Ubuntu benchmark comparison"
 git push
 ```

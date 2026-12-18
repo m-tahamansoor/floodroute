@@ -6,7 +6,7 @@ The same seeded simulation can run as a serial reference, with OpenMP CPU thread
 
 ## Project status
 
-The working prototype runs all four modes on Windows and Ubuntu and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments have been exercised with the RTX 3070 Ti, OpenMP, and MPI. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). Phase 3 replaced the OpenMP path's Python proposal-list loop with stable array grouping; its [plan](docs/PHASE3_OPENMP_PLAN.md) and [report](docs/PHASE3_OPENMP_REPORT.md) document results and limits. Phase 4 added reusable CUDA buffers and removed an unused GPU output; see the [Phase 4 plan](docs/PHASE4_CUDA_PLAN.md) and [report](docs/PHASE4_CUDA_REPORT.md). Phase 5 vectorized MPI rank-local calculations and reduced collectives; see its [plan](docs/PHASE5_MPI_PLAN.md) and [measured report](docs/PHASE5_MPI_REPORT.md). Phase 6 adds opt-in congestion-aware routing that preserves assigned exits; see its [plan](docs/PHASE6_MODEL_PLAN.md) and [results](docs/PHASE6_MODEL_REPORT.md). The [single-laptop development plan](docs/PROJECT_PLAN.md), [semester proposal](docs/PROJECT_PROPOSAL.md), and [Ubuntu guide](docs/UBUNTU_SETUP.md) cover the broader project.
+The working prototype runs all four modes on Windows and Ubuntu 26.04 under WSL2 and produces an animated map. The benchmark utility repeats runs, checks each mode's step history against the serial reference, and reports median timing. Both environments use the RTX 3070 Ti, OpenMP, and MPI. WSL2 timings include its virtualization layer, so they do not represent native-boot Ubuntu performance. The known-good source, environment, and benchmark medians are recorded in [the baseline](docs/BASELINE.md); Ubuntu measurements are also in [the Ubuntu results note](docs/UBUNTU_BENCHMARK_RESULTS.md). Phase 3 replaced the OpenMP path's Python proposal-list loop with stable array grouping; its [plan](docs/PHASE3_OPENMP_PLAN.md) and [report](docs/PHASE3_OPENMP_REPORT.md) document results and limits. Phase 4 added reusable CUDA buffers and removed an unused GPU output; see the [Phase 4 plan](docs/PHASE4_CUDA_PLAN.md) and [report](docs/PHASE4_CUDA_REPORT.md). Phase 5 vectorized MPI rank-local calculations and reduced collectives; see its [plan](docs/PHASE5_MPI_PLAN.md) and [measured report](docs/PHASE5_MPI_REPORT.md). Phase 6 adds opt-in congestion-aware routing that preserves assigned exits; see its [plan](docs/PHASE6_MODEL_PLAN.md) and [results](docs/PHASE6_MODEL_REPORT.md). The [single-laptop development plan](docs/PROJECT_PLAN.md), [semester proposal](docs/PROJECT_PROPOSAL.md), and [Ubuntu guide](docs/UBUNTU_SETUP.md) cover the broader project.
 
 ![Flooded road network with closures, shortcuts, gates, and moving pedestrians](docs/assets/floodstride_heavy_flood.gif)
 
@@ -36,11 +36,17 @@ policy comparison.
 
 ## Final cross-platform check
 
-Phase 8's fresh Windows matrix is complete. The matching Ubuntu run and
-cross-OS report are in progress; follow the [Phase 8 guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md)
-after pulling the latest commit into the Ubuntu clone. The
-[cross-platform plan](docs/PHASE8_CROSS_PLATFORM_PLAN.md) explains the fixed matrix and
-correctness gates.
+The Windows matrix is complete. The Ubuntu comparison command reported 21
+matched configurations passing history and evacuation-step checks. The
+captured environment was Ubuntu 26.04 under WSL2, so its timings include the
+WSL2 virtualization layer. The generated Ubuntu summary, environment, CSV,
+report, and chart still need to be committed and pushed from the Ubuntu clone.
+Follow the [Phase 8 guide](docs/PHASE8_CROSS_PLATFORM_GUIDE.md) and see its
+[fixed matrix and correctness gates](docs/PHASE8_CROSS_PLATFORM_PLAN.md).
+
+Phase 9 prepares the [final report, presentation, demonstration, and release](docs/PHASE9_RELEASE_PLAN.md).
+
+The Phase 9 course report is available in [Markdown](docs/FINAL_PROJECT_REPORT.md), [DOCX](docs/FINAL_PROJECT_REPORT.docx), and [PDF](docs/FINAL_PROJECT_REPORT.pdf). The [11-slide presentation](docs/FINAL_PRESENTATION.pptx) and [slide PDF](docs/FINAL_PRESENTATION.pdf) are ready for review. Use the [five-minute demo guide](docs/PHASE9_DEMO_GUIDE.md) for the live run. The [release notes](docs/PHASE9_RELEASE_NOTES.md) record the validation and remaining publish steps. The final cross-platform report bundle still needs to be pushed from the Ubuntu clone before Phase 8 and the release are closed.
 
 ## Windows setup
 
