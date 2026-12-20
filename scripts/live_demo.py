@@ -101,24 +101,59 @@ class FloodStrideLiveDemo:
         self.style.configure("Start.TButton", padding=(10, 9), background="#0c8b80", foreground="white", font=("Segoe UI Semibold", 10))
         self.style.map("Start.TButton", background=[("active", "#10a494"), ("disabled", "#28444a")])
         self.style.configure("TCombobox", fieldbackground="#0b1220", background="#24334a", foreground="#f8fafc", arrowcolor="#e5edf7")
+        self.style.map(
+            "TCombobox",
+            fieldbackground=[("disabled", "#26364a"), ("readonly", "#0b1220")],
+            foreground=[("disabled", "#f8fafc"), ("readonly", "#f8fafc")],
+            background=[("disabled", "#26364a"), ("readonly", "#24334a")],
+            arrowcolor=[("disabled", "#f8fafc"), ("readonly", "#e5edf7")],
+            selectbackground=[("disabled", "#26364a"), ("readonly", "#0b1220")],
+            selectforeground=[("disabled", "#f8fafc"), ("readonly", "#f8fafc")],
+        )
         self.style.configure("TSpinbox", fieldbackground="#0b1220", foreground="#f8fafc", arrowcolor="#e5edf7")
         self.style.configure("Treeview", background="#0b1220", fieldbackground="#0b1220", foreground="#e5edf7", rowheight=25)
         self.style.configure("Treeview.Heading", background="#1d2b41", foreground="#e2e8f0", font=("Segoe UI Semibold", 9))
         self.style.configure("Horizontal.TProgressbar", troughcolor="#202d40", background="#12b8a6")
 
     def _build_layout(self) -> None:
-        header = ttk.Frame(self.root, padding=(18, 14, 18, 8))
+        # Keep the full dashboard reachable on shorter displays. The canvas
+        # hosts the complete page; its scrollbar and mouse wheel move together.
+        scroll_container = ttk.Frame(self.root, style="Panel.TFrame")
+        scroll_container.pack(fill="both", expand=True)
+        self.scroll_canvas = tk.Canvas(
+            scroll_container,
+            background="#111b2e",
+            borderwidth=0,
+            highlightthickness=0,
+            yscrollincrement=36,
+        )
+        self.vertical_scrollbar = ttk.Scrollbar(
+            scroll_container, orient="vertical", command=self.scroll_canvas.yview
+        )
+        self.scroll_canvas.configure(yscrollcommand=self.vertical_scrollbar.set)
+        self.vertical_scrollbar.pack(side="right", fill="y")
+        self.scroll_canvas.pack(side="left", fill="both", expand=True)
+
+        self.scroll_content = ttk.Frame(self.scroll_canvas, style="Panel.TFrame")
+        self.scroll_window = self.scroll_canvas.create_window(
+            (0, 0), window=self.scroll_content, anchor="nw"
+        )
+        self.scroll_content.bind("<Configure>", self._on_scroll_content_configure)
+        self.scroll_canvas.bind("<Configure>", self._on_scroll_canvas_configure)
+        self.root.bind_all("<MouseWheel>", self._on_mousewheel)
+
+        header = ttk.Frame(self.scroll_content, padding=(18, 14, 18, 8))
         header.pack(fill="x")
         ttk.Label(header, text="FLOODSTRIDE", style="Title.TLabel").pack(side="left")
         ttk.Label(header, text="LIVE EVACUATION SIMULATOR  /  ONE-LAPTOP PDC DEMO", style="Sub.TLabel").pack(side="left", padx=(18, 0), pady=(6, 0))
 
         self.status_banner = tk.Label(
-            self.root, textvariable=self.status_var, bg="#123a43", fg="#d5fbf4",
+            self.scroll_content, textvariable=self.status_var, bg="#123a43", fg="#d5fbf4",
             anchor="w", padx=16, pady=9, font=("Segoe UI", 10),
         )
         self.status_banner.pack(fill="x", padx=18, pady=(0, 12))
 
-        body = ttk.Frame(self.root, padding=(18, 0, 18, 8))
+        body = ttk.Frame(self.scroll_content, padding=(18, 0, 18, 8))
         body.pack(fill="both", expand=True)
         body.columnconfigure(1, weight=1)
         body.rowconfigure(0, weight=1)
@@ -127,7 +162,7 @@ class FloodStrideLiveDemo:
         self._build_map(body)
         self._build_metrics(body)
 
-        comparison = ttk.Frame(self.root, padding=(18, 6, 18, 14))
+        comparison = ttk.Frame(self.scroll_content, padding=(18, 6, 18, 14))
         comparison.pack(fill="x")
         ttk.Label(comparison, text="ONE-RUN COMPARISON  ·  calculation time and setup time are separate", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
         columns = ("mode", "workers", "time", "speedup", "end_to_end", "end_to_end_speedup", "evacuated")
@@ -141,6 +176,19 @@ class FloodStrideLiveDemo:
             self.table.heading(key, text=label)
             self.table.column(key, width=width, anchor="w" if key in ("mode", "workers") else "center")
         self.table.pack(fill="x")
+
+    def _on_scroll_content_configure(self, _event: tk.Event) -> None:
+        self.scroll_canvas.configure(scrollregion=self.scroll_canvas.bbox("all"))
+
+    def _on_scroll_canvas_configure(self, event: tk.Event) -> None:
+        self.scroll_canvas.itemconfigure(self.scroll_window, width=event.width)
+
+    def _on_mousewheel(self, event: tk.Event) -> str:
+        delta = int(getattr(event, "delta", 0))
+        if delta:
+            units = int(-delta / 120)
+            self.scroll_canvas.yview_scroll(units or (-1 if delta > 0 else 1), "units")
+        return "break"
 
     def _panel(self, parent, column: int, title: str, width: int) -> ttk.Frame:
         panel = ttk.Frame(parent, padding=12, width=width, style="Panel.TFrame")
